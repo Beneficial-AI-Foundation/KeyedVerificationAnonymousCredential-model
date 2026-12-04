@@ -206,6 +206,40 @@ disjointness places outside the simulation region, so they receive the same
 input in both games and the two win events agree.
 :::
 
+:::theorem "zk_simulation_oracle" (lean := "KVAC.Core.ZKSimSpec, KVAC.Core.ZKSimAdversary, KVAC.Core.zkSimRun, KVAC.Core.ZKSimAdv, KVAC.Core.ZKDomainSeparated, KVAC.Core.zkFwdProveImpl, KVAC.Core.zkSimulationOracleImpl, KVAC.Core.zkRegionROImpl, KVAC.Core.ZKSimAdversary.toZK, KVAC.Core.zkSimAdv_eq_zkAdv_of_domainSeparated") (parent := "core_zkproof") (tags := "milestone")
+Zero knowledge of a proof system while the adversary holds a simulation
+oracle of {uses "ksnd_simulation_oracle"}[] for other proof systems over the
+same random oracle. This is the property hybrid H2 of O24 Theorem 5.8 uses,
+since its reduction runs the simulator of one proof system inside the
+zero-knowledge game of another. Domain separation confines the simulators of
+the other systems to one region of the random-oracle domain, and setup, the
+prover and the simulator of the proof system itself to a disjoint one. The
+game runs the prover or the simulator and never the verifier, so these two
+stand where the domain separation of the knowledge-soundness game has the
+verifier and the extractor. Under domain separation, the advantage in the
+game with a simulation oracle equals the zero-knowledge advantage of
+{uses "zk_game"}[] for a reduction. The reduction forwards each `Prove` query,
+runs the simulators of the other systems on a local table of the simulation
+region and forwards every other query.
+:::
+
+:::proof "zk_simulation_oracle"
+Compare the run of the game with a simulation oracle with the run of the game
+of {uses "zk_game"}[] on the reduction, with the real prover and with the
+simulator alike. Throughout, the shared cache of the first equals the
+reduction's local table on the simulation region and the cache of the second
+outside it. This holds after setup, which is confined to the region of the
+proof system and so leaves the simulation region empty, as the local table is
+at its start. Each query preserves it. The simulators of the other systems
+read and write the simulation region only. The `Prove` oracle, in either
+world, reads and writes the region of the proof system only, which
+disjointness places outside the simulation region. A hash query is answered
+from the table that holds its point, and both tables sample fresh points
+uniformly. Both games discard the caches at the end, so the adversary's bit
+has the same distribution in the two games, in each world, and the two
+advantages are equal.
+:::
+
 # Keyed setup
 
 :::group "core_keyed_setup"
