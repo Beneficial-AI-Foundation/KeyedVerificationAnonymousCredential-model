@@ -13,6 +13,7 @@ import KVAC.Schemes.MicroCMZ.CredentialCorrectness
 import KVAC.Schemes.MicroCMZ.CredentialGames
 import KVAC.Schemes.MicroCMZ.Anonymity
 import KVAC.Schemes.MicroCMZ.Anonymity.Reductions
+import KVAC.Schemes.MicroCMZ.Anonymity.Statements
 import KVAC.Schemes.MicroCMZ.Extractability
 
 import KVAC.Schemes.MicroCMZ.AGMPolynomial
@@ -69,7 +70,8 @@ Files delivered under `KVAC/Schemes/MicroCMZ/`:
   `Statements.lean`) — Section 5.6, the AGM OMUF game over the
   core, the Equations 17 to 22 polynomial layer, the game trace with its
   case events, and the Theorem 5.11 statements.
-- `Anonymity.lean` — Section 5.4, the Theorem 5.8 statement and its simulator.
+- `Anonymity.lean` (with `Anonymity/Statements.lean`) — Section 5.4, the
+  simulator of Theorem 5.8, and the Theorem 5.8 statement in `Statements.lean`.
 - `Anonymity/Reductions.lean` — Section 5.4, the three reductions of the proof of
   Theorem 5.8, the simulation oracle of hybrid H2 and the domain-separation
   records of hybrids H2 and H3.
@@ -985,7 +987,7 @@ statistical-anonymity variant follows because μCMZ uses honest-verifier
 zero-knowledge presentations with statistically indistinguishable
 simulators.
 
-*TODO (Section 5.4).* Prove Theorem 5.8, stated in `Anonymity.lean`. Use the
+*TODO (Section 5.4).* Prove Theorem 5.8, stated in `Anonymity/Statements.lean`. Use the
 `SampleableGroup` typeclass (the game-construction variant of the
 prime-order-group typeclass).
 
@@ -1071,7 +1073,8 @@ The anonymity advantage {uses "kvac_anonymity"}[] of μCMZ
 ({uses "mucmz_construction"}[]) from the empty random-oracle table with respect
 to the simulator {uses "mucmz_anonymity_simulator"}[] is at most
 `Adv^zk_{ZKP_cmz.iu,A'} + Adv^zk_{ZKP_cmz.p,D'} + Adv^ksnd_{ZKP_cmz.is,A''}`
-for reductions `A'`, `D'` and `A''`. The terms are the zero-knowledge
+for the reductions `A'`, `D'` and `A''` of
+{uses "mucmz_anonymity_reductions"}[]. The terms are the zero-knowledge
 advantages of {uses "zk_game"}[] and the knowledge-soundness advantage of
 {uses "extraction_game"}[], as printed. The hypotheses are the condition of
 Remark 5.9 as the region predicates of {uses "ksnd_simulation_oracle"}[].
