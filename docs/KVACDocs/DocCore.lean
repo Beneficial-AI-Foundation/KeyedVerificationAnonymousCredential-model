@@ -219,8 +219,9 @@ stand where the domain separation of the knowledge-soundness game has the
 verifier and the extractor. Under domain separation, the advantage in the
 game with a simulation oracle equals the zero-knowledge advantage of
 {uses "zk_game"}[] for a reduction. The reduction forwards each `Prove` query,
-runs the simulators of the other systems on a local table of the simulation
-region and forwards every other query.
+runs the simulators of the other systems on a local table, answers a hash
+query inside the simulation region from that table and forwards every other
+query.
 :::
 
 :::proof "zk_simulation_oracle"
