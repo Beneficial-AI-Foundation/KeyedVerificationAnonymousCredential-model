@@ -158,7 +158,7 @@ response first and solves for the commitment; special soundness
 subtracts two accepting transcripts.
 :::
 
-:::definition "mucmz_construction" (lean := "KVAC.Schemes.MicroCMZ.credIssueCoins, KVAC.Schemes.MicroCMZ.credPresentCoins, KVAC.Schemes.MicroCMZ.credBases, KVAC.Schemes.MicroCMZ.credIssueUsr₁, KVAC.Schemes.MicroCMZ.credIssueSrv, KVAC.Schemes.MicroCMZ.credIssueUsr₂, KVAC.Schemes.MicroCMZ.credPresentUsr, KVAC.Schemes.MicroCMZ.credPresentSrv, KVAC.Schemes.MicroCMZ.μCMZCredKeyedSetup, KVAC.Schemes.MicroCMZ.μCMZCredentialSyntax, KVAC.Schemes.MicroCMZ.nonemptyMsg_μCMZCredentialSyntax") (parent := "cmz_construction") (tags := "paper, O24 Fig 9")
+:::definition "mucmz_construction" (lean := "KVAC.Schemes.MicroCMZ.credIssueCoins, KVAC.Schemes.MicroCMZ.credPresentCoins, KVAC.Schemes.MicroCMZ.credBases, KVAC.Schemes.MicroCMZ.credIssueCommit, KVAC.Schemes.MicroCMZ.credPresentElems, KVAC.Schemes.MicroCMZ.credIssueUsr₁, KVAC.Schemes.MicroCMZ.credIssueSrv, KVAC.Schemes.MicroCMZ.credIssueUsr₂, KVAC.Schemes.MicroCMZ.credPresentUsr, KVAC.Schemes.MicroCMZ.credPresentSrv, KVAC.Schemes.MicroCMZ.μCMZCredKeyedSetup, KVAC.Schemes.MicroCMZ.μCMZCredentialSyntax, KVAC.Schemes.MicroCMZ.nonemptyMsg_μCMZCredentialSyntax") (parent := "cmz_construction") (tags := "paper, O24 Fig 9")
 *O24 Figure 9.* The μCMZ keyed-verification credential system
 construction (a variant of `MAC_GGM`), instantiating the KVAC syntax
 {uses "kvac_syntax"}[] from an algebraic MAC {uses "algebraic_mac"}[]; the boxed
