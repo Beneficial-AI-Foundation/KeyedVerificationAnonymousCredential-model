@@ -1090,7 +1090,9 @@ takes the condition as hypotheses because no proof of the printed form exists.
 The hybrid argument of §5.4, pp. 40 to 41. H1 and H2 replace `π_iu` and
 `π_p` by simulated proofs, charged to zero knowledge of `ZKP_cmz.iu` and
 `ZKP_cmz.p`. The reduction of H2 runs the simulator of `ZKP_cmz.iu` inside the
-zero-knowledge game of `ZKP_cmz.p`, which the confinement hypotheses permit.
+zero-knowledge game of `ZKP_cmz.p`, as a simulation oracle, and under the
+confinement hypotheses {uses "zk_simulation_oracle"}[] equates that advantage
+with plain zero knowledge of `ZKP_cmz.p`.
 H3 extracts `(x₀, u)` from `π_is` in the game with a simulation oracle for
 `ZKP_cmz.iu`, {uses "mucmz_remark_59_oracle"}[], and {uses "remark_59"}[]
 reduces that advantage to the printed knowledge-soundness term. H4 and H5
