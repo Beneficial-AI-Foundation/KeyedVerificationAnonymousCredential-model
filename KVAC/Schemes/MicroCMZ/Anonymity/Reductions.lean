@@ -8,7 +8,7 @@ import KVAC.Schemes.MicroCMZ.Anonymity
 /-!
 # The reductions of Theorem 5.8
 
-The proof of O24 Theorem 5.8 (§5.4, p. 41) bounds the step between two
+The proof of Theorem 5.8 (O24 §5.4, p. 41) bounds the step between two
 consecutive hybrids by the advantage of an adversary against one proof system.
 `A′` tells real from simulated `π_iu` (H0 to H1), `D′` real from simulated `π_p`
 (H1 to H2), and `A″` outputs the issuer's `π_is` in the knowledge-soundness game
@@ -153,7 +153,7 @@ noncomputable def anonIuRed {n : ℕ} (H : G) (sk : Key F n) (pp : Params G n) (
   run {secParam} crs := do
     let pre ← liftM (issuer.prepare (secParam := secParam) (n := n) H sk pp φ m)
     let s ← liftM (credIssueCoins (F := F))
-    let C' := (∑ i, m i • pp.2.2 i) + s • gen
+    let C' := credIssueCommit gen pp m s
     match ← query (spec := ZKAdvSpec HS (riuNIZKP HS gen H (πiu n)) crs)
         (.inl (.prove (C', pp.2.2, φ) (m, s))) with
     | none => pure false
@@ -169,10 +169,11 @@ noncomputable def anonIuRed {n : ℕ} (H : G) (sk : Key F n) (pp : Params G n) (
 /-- The `Present` oracle of `anonPRedSim`, at the stored credential `s?`. It
 answers `none`, with no query, when `s?` is `none` or `φ' m = false`. Otherwise
 it samples `(r, r', r⃗)` with `credPresentCoins`, forms `U'`, `C_V`, `C⃗` and `Z`
-at `H` as `credPresentUsr` does, asks the `Prove` oracle of the zero-knowledge
-game of `ZKP_cmz.p` for `π_p` on the statement `(U', X, C⃗, Z, φ')` with the
-witness `(r', r⃗, m)`, and answers `(U', C_V, C⃗, π_p)`, or `none` when `Prove`
-answers `none`. The crs `crs` of that game indexes its oracles only. -/
+at `H` with `credPresentElems`, as `credPresentUsr` does, asks the `Prove`
+oracle of the zero-knowledge game of `ZKP_cmz.p` for `π_p` on the statement
+`(U', X, C⃗, Z, φ')` with the witness `(r', r⃗, m)`, and answers
+`(U', C_V, C⃗, π_p)`, or `none` when `Prove` answers `none`. The crs `crs` of
+that game indexes its oracles only. -/
 noncomputable def anonPRedSimPresentImpl (simIu : ∀ n, RiuSimulator HS (πiu n)) {n : ℕ}
     (H : G) {secParam : ℕ} (crs : (rpNIZKP HS gen H (πp n)).Crs secParam) (pp : Params G n)
     (m : Fin n → F) (s? : Option (Code G)) :
@@ -186,11 +187,7 @@ noncomputable def anonPRedSimPresentImpl (simIu : ∀ n, RiuSimulator HS (πiu n
     | some σ =>
       if φ' m then do
         let (r, r', rs) ← liftM (credPresentCoins (F := F) n)
-        let U' := r • σ.1
-        let V' := r • σ.2
-        let CV := V' + r' • H
-        let C : Fin n → G := fun i => m i • U' + rs i • gen
-        let Z := (∑ i, rs i • pp.2.2 i) - r' • H
+        let (U', CV, C, Z) := credPresentElems gen H pp m σ r r' rs
         match ← query (spec := ZKSimSpec HS (rpNIZKP HS gen H (πp n))
             (riuSimulationOracleP HS gen πiu πp n H (riuSimToZK HS gen H (πiu n) (simIu n))) crs)
             (.inl (.prove (U', pp.2.2, C, Z, φ') (r', rs, m))) with
@@ -217,7 +214,7 @@ noncomputable def anonPRedSim (simIu : ∀ n, RiuSimulator HS (πiu n)) {n : ℕ
   run {secParam} crs := do
     let pre ← liftM (issuer.prepare (secParam := secParam) (n := n) H sk pp φ m)
     let s ← liftM (credIssueCoins (F := F))
-    let C' := (∑ i, m i • pp.2.2 i) + s • gen
+    let C' := credIssueCommit gen pp m s
     let π ← query (spec := ZKSimSpec HS (rpNIZKP HS gen H (πp n))
       (riuSimulationOracleP HS gen πiu πp n H (riuSimToZK HS gen H (πiu n) (simIu n))) crs)
       (.inr (.inl (C', pp.2.2, φ)))
@@ -248,7 +245,7 @@ noncomputable def anonIsRedSim (simIu : ∀ n, RiuSimulator HS (πiu n)) {n : �
   run {secParam} crs := do
     let pre ← liftM (issuer.prepare (secParam := secParam) (n := n) H sk pp φ m)
     let s ← liftM (credIssueCoins (F := F))
-    let C' := (∑ i, m i • pp.2.2 i) + s • gen
+    let C' := credIssueCommit gen pp m s
     let π ← query (spec := KSNDSimSpec HS (risNIZKP HS gen H πis)
       (riuSimulationOracle HS gen πiu πis n H (riuSimToZK HS gen H (πiu n) (simIu n))) crs)
       (.inl (C', pp.2.2, φ))
