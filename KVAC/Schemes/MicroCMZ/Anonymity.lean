@@ -10,8 +10,8 @@ import KVAC.Core.NIZKP.Composition
 /-!
 # Anonymity of μCMZ (O24 §5.4, Theorem 5.8)
 
-The setting of O24 Theorem 5.8 for `μCMZCredentialSyntax` of Figure 9, with
-the simulator `Sim = (Sim.I, Sim.P)` of its proof (§5.4, pp. 40 to 41). The
+The setting of Theorem 5.8 (O24 §5.4) for `μCMZCredentialSyntax` of Figure 9,
+with the simulator `Sim = (Sim.I, Sim.P)` of its proof (pp. 40 to 41). The
 sections below hold, in order, the three proof systems
 as §3.3 objects, the simulators and the extractor they provide, the simulation
 oracle of Remark 5.9, and the simulator of Theorem 5.8. The theorem is
