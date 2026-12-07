@@ -10,11 +10,12 @@ import KVAC.Core.NIZKP.Composition
 /-!
 # Anonymity of μCMZ (O24 §5.4, Theorem 5.8)
 
-The statement of O24 Theorem 5.8 for `μCMZCredentialSyntax` of Figure 9, with
+The setting of O24 Theorem 5.8 for `μCMZCredentialSyntax` of Figure 9, with
 the simulator `Sim = (Sim.I, Sim.P)` of its proof (§5.4, pp. 40 to 41). The
 sections below hold, in order, the three proof systems
 as §3.3 objects, the simulators and the extractor they provide, the simulation
-oracle of Remark 5.9, the simulator of Theorem 5.8, and the theorem.
+oracle of Remark 5.9, and the simulator of Theorem 5.8. The theorem is
+`μCMZ_anonymity` in `Anonymity/Statements.lean`.
 
 ## Departures from the printed text
 
@@ -365,53 +366,5 @@ noncomputable def μCMZAnonSimulator (simIu : ∀ n, RiuSimulator HS (πiu n))
     let Z := x₀ • U' + u' • pp.2.1 + (∑ i, γ i • pp.2.2 i) - CV
     let π ← simP n H (U', pp.2.2, C, Z, φ')
     pure (U', CV, C, π)
-
-/-! ## Theorem 5.8
-
-The bound is the printed one, with `Adv^ksnd` as printed. The hypotheses are
-departures 4 to 7 of the module docstring. Errata item 16 records the
-subscript `ZKP_cmz.iu` printed in the bound of H2, which simulates `π_p`.
-Errata item 17 records the `Adv^simex` of Theorem 1 (§1, p. 4) against the
-`Adv^ksnd` of Theorem 5.8. -/
-
-/-- **O24 Theorem 5.8.** For `gen ≠ 0`, `H ≠ 0`, `(sk, pp) ∈ [K(H)]` and
-`φ(m) = 1`, the anonymity advantage of μCMZ from the empty random-oracle table
-with respect to `μCMZAnonSimulator` is at most the zero-knowledge advantages of
-`ZKP_cmz.iu` and `ZKP_cmz.p` plus the knowledge-soundness advantage of
-`ZKP_cmz.is`, for reductions `A'`, `D'` and `A''`. The arguments `Piu` to
-`his_p` are the condition of Remark 5.9. The printed theorem has no such
-hypothesis and holds for any proof system for `R ⊇ R_cmz`, while its proof
-relies on the Remark, which the paper verifies for Schnorr proofs alone. The
-statement takes the condition as hypotheses because no proof of the printed
-form exists, departure 4 of the module docstring. -/
-theorem μCMZ_anonymity (simIu : ∀ n, RiuSimulator HS (πiu n))
-    (simP : ∀ n, RpSimulator HS (πp n)) (extIs : RisExtractor HS πis)
-    (hgen : gen ≠ 0) {secParam n : ℕ} (H : G) (hH : H ≠ 0) (sk : Key F n)
-    (pp : Params G n) (hkeys : (sk, pp) ∈ support (keygen (F := F) (n := n) H gen))
-    (m : Fin n → F) (φ : Policy F n) (hφ : φ m = true)
-    (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
-    (D : AnonDistinguisher HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer.StA)
-    (Piu Pis Pp : Region HS)
-    (hiu : ConfinedSystem HS (riuNIZKP HS gen H (πiu n)) Piu)
-    (hiuSim : ZKSimulatorConfinedTo (riuSimToZK HS gen H (πiu n) (simIu n)) Piu)
-    (his : ConfinedSystem HS (risNIZKP HS gen H πis) Pis)
-    (hext : TraceExtractor.ConfinedTo (risExtToTrace HS gen H πis extIs) Pis)
-    (hp : ConfinedSystem HS (rpNIZKP HS gen H (πp n)) Pp)
-    (hpSim : ZKSimulatorConfinedTo (rpSimToZK HS gen H (πp n) (simP n)) Pp)
-    (hiu_is : Piu.Disjoint Pis) (hiu_p : Piu.Disjoint Pp) (his_p : Pis.Disjoint Pp) :
-    ∃ (A' : ZKAdversary HS (riuNIZKP HS gen H (πiu n)))
-      (D' : ZKAdversary HS (rpNIZKP HS gen H (πp n)))
-      (A'' : KSNDAdversary HS (risNIZKP HS gen H πis)),
-      AnonAdv HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer D
-          (μCMZAnonSimulator HS gen πiu πis πp simIu simP extIs)
-          (secParam := secParam) (n := n) H sk pp m φ ∅ ≤
-        ZKAdv HS (riuNIZKP HS gen H (πiu n)) (riuDecRel HS gen H (πiu n)) A'
-            (riuSimToZK HS gen H (πiu n) (simIu n)) secParam
-        + ZKAdv HS (rpNIZKP HS gen H (πp n)) (rpDecRel HS gen H (πp n)) D'
-            (rpSimToZK HS gen H (πp n) (simP n)) secParam
-        + (KSNDAdv HS (risNIZKP HS gen H πis)
-            (TraceExtractor.toKSND (risExtToTrace HS gen H πis extIs)) A''
-            (risDecRel HS gen H πis) secParam).toReal := by
-  sorry
 
 end KVAC.Schemes.MicroCMZ
