@@ -93,6 +93,21 @@ noncomputable def credPresentCoins (n : ℕ) : ProbComp (F × F × (Fin n → F)
 def credBases {n : ℕ} (gen : G) (sk : Key F n) : PublicBases G n :=
   fun i => sk.2.2 i • gen
 
+/-! ## The group elements of the user's moves -/
+
+/-- The commitment `C' = Σᵢ mᵢ·Xᵢ + s·G` of issuance (O24 Figure 9), from the
+attributes `m`, the bases `X⃗` of `pp` and the blinding scalar `s`. -/
+def credIssueCommit {n : ℕ} (gen : G) (pp : Params G n) (m : Fin n → F) (s : F) : G :=
+  (∑ i, m i • pp.2.2 i) + s • gen
+
+/-- The elements `(U', C_V, C⃗, Z)` of a presentation (O24 Figure 9), from the
+credential `σ = (U, V)` and the coins `(r, r', r⃗)`: `U' = r·U`, `C_V = r·V + r'·H`,
+`Cᵢ = mᵢ·U' + rᵢ·G` and `Z = Σᵢ rᵢ·Xᵢ − r'·H`. -/
+def credPresentElems {n : ℕ} (gen H : G) (pp : Params G n) (m : Fin n → F) (σ : Code G)
+    (r r' : F) (rs : Fin n → F) : G × G × (Fin n → G) × G :=
+  (r • σ.1, r • σ.2 + r' • H, fun i => m i • (r • σ.1) + rs i • gen,
+    (∑ i, rs i • pp.2.2 i) - r' • H)
+
 variable (HS : HashSpec)
 
 /-! ## Issuance -/
@@ -104,7 +119,7 @@ noncomputable def credIssueUsr₁ {n : ℕ} (gen H : G) (πiu : RiuProofSystem H
     (pp : Params G n) (m : Fin n → F) (φ : Policy F n) :
     OracleComp (ZKRO HS) ((F × G × Params G n) × (G × πiu.Proof)) := do
   let s ← liftM (credIssueCoins (F := F))
-  let C' := (∑ i, m i • pp.2.2 i) + s • gen
+  let C' := credIssueCommit gen pp m s
   let π ← πiu.prove H (C', pp.2.2, φ) (m, s)
   pure ((s, C', pp), (C', π))
 
@@ -150,11 +165,7 @@ noncomputable def credPresentUsr {n : ℕ} (gen H : G) (πp : RpProofSystem HS G
     (pp : Params G n) (m : Fin n → F) (σ : Code G) (φ : Policy F n) :
     OracleComp (ZKRO HS) (G × G × (Fin n → G) × πp.Proof) := do
   let (r, r', rs) ← liftM (credPresentCoins (F := F) n)
-  let U' := r • σ.1
-  let V' := r • σ.2
-  let CV := V' + r' • H
-  let C : Fin n → G := fun i => m i • U' + rs i • gen
-  let Z := (∑ i, rs i • pp.2.2 i) - r' • H
+  let (U', CV, C, Z) := credPresentElems gen H pp m σ r r' rs
   let π ← πp.prove H (U', pp.2.2, C, Z, φ) (r', rs, m)
   pure (U', CV, C, π)
 
