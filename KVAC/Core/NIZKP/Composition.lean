@@ -21,6 +21,12 @@ states that assertion for any proof system, with the mismatch as the disjoint
 regions of the random-oracle domain of `DomainSeparated`.
 Hybrid H2 needs the same condition, since its reduction runs the simulator of
 `ZKP_cmz.iu` inside the zero-knowledge game of `ZKP_cmz.p`.
+The property H2 uses is `ZKSimAdv`, zero knowledge with a simulation oracle for
+another proof system over the same random oracle. The lemma
+`zkSimAdv_eq_zkAdv_of_domainSeparated` states that it equals the §3.3 advantage
+`ZKAdv` of the reduction `ZKSimAdversary.toZK`, under the disjoint regions of
+`ZKDomainSeparated`, which confines the prover and the simulator of the proof
+system where `DomainSeparated` confines its verifier and its extractor.
 
 **The discrepancy.** Theorem 5.8 (p. 40) is printed for any "proof system for
 the relation R ⊇ R_cmz", and its proof holds under the Remark's condition,
@@ -284,6 +290,130 @@ theorem ksndSimAdv_le_ksndAdv_of_domainSeparated (H : HashSpec)
     (A : KSNDSimAdversary H zkp simOracle) (dec : zkp.DecidableRelation) (secParam : Nat) :
     KSNDSimAdv H zkp simOracle e A dec secParam ≤
       KSNDAdv H zkp e.toKSND (A.toKSND ds) dec secParam := by
+  sorry
+
+/-! ## Zero knowledge with a simulation oracle -/
+
+variable {H : HashSpec} {zkp : NIZKPSyntax (OracleComp (ZKRO H))}
+
+/-- The `Prove` oracle of `zkp` and the simulation oracle together with `ZKRO`. -/
+abbrev ZKSimSpec (H : HashSpec) (zkp : NIZKPSyntax (OracleComp (ZKRO H)))
+    (simOracle : SimulationOracle H zkp) {secParam : Nat} (crs : zkp.Crs secParam) :=
+  ZKProveSpec H zkp crs + (simOracle.spec crs + ZKRO H)
+
+/-- The adversary of `zkSimRun`. It outputs a guess bit with access to the
+`Prove` oracle of `zkp`, the simulation oracle and the random oracle. -/
+structure ZKSimAdversary (H : HashSpec) (zkp : NIZKPSyntax (OracleComp (ZKRO H)))
+    (simOracle : SimulationOracle H zkp) where
+  /-- The adversary's program, from the crs. -/
+  run : {secParam : Nat} → (crs : zkp.Crs secParam) →
+    OracleComp (ZKSimSpec H zkp simOracle crs) Bool
+
+/-- `zkRun` with the simulation oracle added to the adversary's interface. The
+`Prove` implementation, the simulators of the other systems and the random
+oracle run on one shared cache, which starts as the cache that `setup` leaves. -/
+def zkSimRun (simOracle : SimulationOracle H zkp) (A : ZKSimAdversary H zkp simOracle)
+    (proveImpl : {secParam : Nat} → (crs : zkp.Crs secParam) →
+      QueryImpl (ZKProveSpec H zkp crs) (StateT H.Cache ProbComp))
+    (secParam : Nat) : ProbComp Bool := do
+  let (crs, cache) ← (simulateQ (zkROImpl H) (zkp.setup secParam)).run ∅
+  (simulateQ (proveImpl crs + (simOracle.impl crs + zkROImpl H)) (A.run crs)).run' cache
+
+/-- The zero-knowledge advantage with a simulation oracle, the property hybrid
+H2 of Theorem 5.8 uses. It is the distinguishing advantage between `zkSimRun`
+with the real prover `zkProveReal` and `zkSimRun` with the simulator
+`zkProveSim`. -/
+noncomputable abbrev ZKSimAdv (simOracle : SimulationOracle H zkp)
+    (decR : zkp.DecidableRelation) (A : ZKSimAdversary H zkp simOracle)
+    (sim : ZKSimulator H zkp) (secParam : Nat) : ℝ :=
+  ProbComp.boolDistAdvantage
+    (zkSimRun simOracle A (fun crs => zkProveReal H zkp decR crs) secParam)
+    (zkSimRun simOracle A (fun crs => zkProveSim H zkp decR sim crs) secParam)
+
+/-- `DomainSeparated` for the zero-knowledge game with a simulation oracle. The
+simulators of the other systems are confined to one region, and setup, the
+prover and the simulator of `zkp` to a disjoint one. The game `zkSimRun` runs
+the prover or the simulator of `zkp` and never its verifier, so
+`prove_confined` and `zksim_confined` stand where `DomainSeparated` has
+`verify_confined` and `ext_confined`. -/
+structure ZKDomainSeparated (H : HashSpec) (zkp : NIZKPSyntax (OracleComp (ZKRO H)))
+    (simOracle : SimulationOracle H zkp) (sim : ZKSimulator H zkp) where
+  /-- The region of the simulators of the other systems. -/
+  simRegion : Region H
+  /-- The region of `zkp`. -/
+  region : Region H
+  /-- The regions share no point. -/
+  disjoint : simRegion.Disjoint region
+  /-- The simulators of the other systems are confined to their region. -/
+  sim_confined : ∀ {secParam : Nat} (crs : zkp.Crs secParam) (q : simOracle.Query crs),
+    simRegion.Confined (simOracle.impl crs q)
+  /-- Setup is confined to the region of `zkp`. -/
+  setup_confined : ∀ secParam : Nat,
+    region.Confined (simulateQ (zkROImpl H) (zkp.setup secParam))
+  /-- The prover is confined to the region of `zkp`. -/
+  prove_confined : ∀ {secParam : Nat} (crs : zkp.Crs secParam) (x : zkp.Stmt crs)
+    (w : zkp.Witness crs), region.Confined (simulateQ (zkROImpl H) (zkp.prove crs x w))
+  /-- The simulator of `zkp` is confined to the region of `zkp`. -/
+  zksim_confined : ZKSimulatorConfinedTo sim region
+
+/-- The reduction's `Prove` oracle. Every query goes to the `Prove` oracle of
+the zero-knowledge game, and the local table is left as it is. -/
+def zkFwdProveImpl (H : HashSpec) (zkp : NIZKPSyntax (OracleComp (ZKRO H)))
+    {secParam : Nat} (crs : zkp.Crs secParam) :
+    QueryImpl (ZKProveSpec H zkp crs) (StateT H.Cache (OracleComp (ZKAdvSpec H zkp crs))) :=
+  fun q => StateT.lift (query (spec := ZKAdvSpec H zkp crs) (.inl q))
+
+/-- The reduction's simulation oracle, `simulationOracleImpl` at the interface
+of the zero-knowledge game. The simulators of the other systems run on the
+local table. -/
+def zkSimulationOracleImpl (simOracle : SimulationOracle H zkp) {secParam : Nat}
+    (crs : zkp.Crs secParam) :
+    QueryImpl (simOracle.spec crs) (StateT H.Cache (OracleComp (ZKAdvSpec H zkp crs))) :=
+  fun q => StateT.mk fun loc => liftM ((simOracle.impl crs q).run loc)
+
+/-- The reduction's random oracle, `regionROImpl` at the interface of the
+zero-knowledge game. Queries inside the region go to a lazy random oracle on
+the local table, every other query to the game's oracle. -/
+def zkRegionROImpl (H : HashSpec) (zkp : NIZKPSyntax (OracleComp (ZKRO H))) (P : Region H)
+    {secParam : Nat} (crs : zkp.Crs secParam) :
+    QueryImpl (ZKRO H) (StateT H.Cache (OracleComp (ZKAdvSpec H zkp crs))) :=
+  fun t => StateT.mk fun loc => liftM ((regionROImpl H P t).run loc)
+
+/-- The reduction from `zkSimRun` to `zkRun`. It runs the adversary with the
+simulation oracle. A `Prove` query is forwarded to the game. A
+simulation-oracle query runs on a local table that starts empty. A hash query
+inside the simulation region is answered from the local table, and every other
+query is forwarded. Applied to the adversary of hybrid H2 of Theorem 5.8, it is
+the `D′` of p. 41. -/
+def ZKSimAdversary.toZK {simOracle : SimulationOracle H zkp} {sim : ZKSimulator H zkp}
+    (A : ZKSimAdversary H zkp simOracle) (ds : ZKDomainSeparated H zkp simOracle sim) :
+    ZKAdversary H zkp where
+  run crs :=
+    (simulateQ (zkFwdProveImpl H zkp crs +
+      (zkSimulationOracleImpl simOracle crs + zkRegionROImpl H zkp ds.simRegion crs))
+      (A.run crs)).run' ∅
+
+/-- **Zero knowledge with a simulation oracle.** Under domain separation, the
+zero-knowledge advantage with a simulation oracle, `ZKSimAdv`, equals the
+zero-knowledge advantage `ZKAdv` of the reduction `A.toZK ds`.
+
+**Proof outline.** Compare the run of `zkSimRun` with the run of `zkRun` on the
+reduction, with the real prover and with the simulator of `zkp` alike.
+Throughout, the shared cache of `zkSimRun` equals the reduction's local table
+on the simulation region and the cache of `zkRun` outside it. This holds after
+setup, which is confined to the region of `zkp` and so leaves the simulation
+region empty, as the local table is at its start. Each query preserves it. The
+simulators of the other systems read and write the simulation region only. The
+`Prove` oracle, in either world, reads and writes the region of `zkp` only,
+which the regions' disjointness places outside the simulation region. A hash
+query is answered from the table that holds its point, and both tables sample
+fresh points uniformly. Both games discard the caches at the end, so the
+adversary's bit has the same distribution in the two games, in each world, and
+the two advantages are equal. -/
+theorem zkSimAdv_eq_zkAdv_of_domainSeparated (simOracle : SimulationOracle H zkp)
+    (sim : ZKSimulator H zkp) (ds : ZKDomainSeparated H zkp simOracle sim)
+    (A : ZKSimAdversary H zkp simOracle) (decR : zkp.DecidableRelation) (secParam : Nat) :
+    ZKSimAdv simOracle decR A sim secParam = ZKAdv H zkp decR (A.toZK ds) sim secParam := by
   sorry
 
 end KVAC.Core
