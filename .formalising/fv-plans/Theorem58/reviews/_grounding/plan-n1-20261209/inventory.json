@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "declarations": [],
+  "cited_apis": [
+    {
+      "path": "KVAC/Schemes/MicroCMZ/Anonymity/Statements.lean",
+      "start": 48,
+      "end": 77
+    },
+    {
+      "path": "KVAC/Core/NIZKP/Composition.lean",
+      "start": 287,
+      "end": 292
+    },
+    {
+      "path": "KVAC/Core/NIZKP/Composition.lean",
+      "start": 413,
+      "end": 416
+    },
+    {
+      "path": "KVAC/Core/NIZKP/Composition.lean",
+      "start": 207,
+      "end": 221
+    },
+    {
+      "path": "KVAC/Schemes/MicroCMZ/ProofSystems.lean",
+      "start": 43,
+      "end": 52
+    },
+    {
+      "path": "KVAC/Schemes/MicroCMZ/Anonymity.lean",
+      "start": 181,
+      "end": 193
+    }
+  ],
+  "limitations": "n1 is a read-only audit plan that proposes no Lean declaration, helper or wrapper, so the declarations list is empty (no analog search needed). cited_apis index the spec surface the audit compares against the sources: the statement of μCMZ_anonymity, the two composition lemmas, ConfinedSystem/ZKSimulatorConfinedTo, ProofSystemFor and the three fixed-crs views. The PLAN's Reuse audit table for later phases (VCVio SecExp.lean, SampleableType.lean, CachingOracle.lean; project TwoDLReduction.lean) was not re-scouted here. Paper authority (orru.txt, Oana's documents under sources/) is separate from this API evidence."
+}
