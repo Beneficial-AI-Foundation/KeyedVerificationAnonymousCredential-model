@@ -13,6 +13,7 @@ import KVAC.Schemes.MicroCMZ.CredentialCorrectness
 import KVAC.Schemes.MicroCMZ.CredentialGames
 import KVAC.Schemes.MicroCMZ.Anonymity
 import KVAC.Schemes.MicroCMZ.Anonymity.Reductions
+import KVAC.Schemes.MicroCMZ.Anonymity.Statements
 import KVAC.Schemes.MicroCMZ.Extractability
 
 import KVAC.Schemes.MicroCMZ.AGMPolynomial
@@ -69,10 +70,11 @@ Files delivered under `KVAC/Schemes/MicroCMZ/`:
   `Statements.lean`) — Section 5.6, the AGM OMUF game over the
   core, the Equations 17 to 22 polynomial layer, the game trace with its
   case events, and the Theorem 5.11 statements.
-- `Anonymity.lean` — Section 5.4, the Theorem 5.8 statement and its simulator.
+- `Anonymity.lean` — Section 5.4, the simulator of Theorem 5.8.
 - `Anonymity/Reductions.lean` — Section 5.4, the three reductions of the proof of
   Theorem 5.8, the simulation oracle of hybrid H2 and the domain-separation
   records of hybrids H2 and H3.
+- `Anonymity/Statements.lean` — Section 5.4, the Theorem 5.8 statement.
 - `Extractability.lean` — Section 5.5, the proof systems at the sampled crs, the
   candidate `Z` and the single-user extraction adversary.
 
@@ -985,7 +987,7 @@ statistical-anonymity variant follows because μCMZ uses honest-verifier
 zero-knowledge presentations with statistically indistinguishable
 simulators.
 
-*TODO (Section 5.4).* Prove Theorem 5.8, stated in `Anonymity.lean`. Use the
+*TODO (Section 5.4).* Prove Theorem 5.8, stated in `Anonymity/Statements.lean`. Use the
 `SampleableGroup` typeclass (the game-construction variant of the
 prime-order-group typeclass).
 
@@ -1070,11 +1072,16 @@ support of key generation, an attribute vector and a predicate holding of it.
 The anonymity advantage {uses "kvac_anonymity"}[] of μCMZ
 ({uses "mucmz_construction"}[]) from the empty random-oracle table with respect
 to the simulator {uses "mucmz_anonymity_simulator"}[] is at most
-`Adv^zk_{ZKP_cmz.iu,A'} + Adv^zk_{ZKP_cmz.p,D'} + Adv^ksnd_{ZKP_cmz.is,A''}`
-for reductions `A'`, `D'` and `A''`. The terms are the zero-knowledge
-advantages of {uses "zk_game"}[] and the knowledge-soundness advantage of
-{uses "extraction_game"}[], as printed. The hypotheses are the condition of
-Remark 5.9 as the region predicates of {uses "ksnd_simulation_oracle"}[].
+`Adv^zk_{ZKP_cmz.iu,A′} + Adv^zk_{ZKP_cmz.p,D′} + Adv^ksnd_{ZKP_cmz.is,A″}`
+for the reductions `A′`, `D′` and `A″` of
+{uses "mucmz_anonymity_reductions"}[]. `D′` is `ZKSimAdversary.toZK` of
+{uses "zk_simulation_oracle"}[] on the adversary of hybrid H2 with the record
+`dsP`, and `A″` is `KSNDSimAdversary.toKSND` on the adversary of hybrid H3 with
+the record `dsIs`. Both records are in {uses "mucmz_domain_separation"}[].
+The terms are the zero-knowledge advantages of {uses "zk_game"}[] and the
+knowledge-soundness advantage of {uses "extraction_game"}[], as printed.
+The hypotheses are the condition of Remark 5.9 as the region predicates of
+{uses "ksnd_simulation_oracle"}[].
 Each proof system, with its simulator or its extractor, is confined to its own
 region of the random-oracle domain, and the three regions are pairwise
 disjoint. The printed theorem has no such hypothesis and holds for any proof
@@ -1087,7 +1094,9 @@ takes the condition as hypotheses because no proof of the printed form exists.
 The hybrid argument of §5.4, pp. 40 to 41. H1 and H2 replace `π_iu` and
 `π_p` by simulated proofs, charged to zero knowledge of `ZKP_cmz.iu` and
 `ZKP_cmz.p`. The reduction of H2 runs the simulator of `ZKP_cmz.iu` inside the
-zero-knowledge game of `ZKP_cmz.p`, which the confinement hypotheses permit.
+zero-knowledge game of `ZKP_cmz.p`, as a simulation oracle, and under the
+confinement hypotheses, {uses "zk_simulation_oracle"}[] equates that advantage
+with plain zero knowledge of `ZKP_cmz.p`.
 H3 extracts `(x₀, u)` from `π_is` in the game with a simulation oracle for
 `ZKP_cmz.iu`, {uses "mucmz_remark_59_oracle"}[], and {uses "remark_59"}[]
 reduces that advantage to the printed knowledge-soundness term. H4 and H5
