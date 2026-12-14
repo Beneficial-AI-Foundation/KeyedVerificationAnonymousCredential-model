@@ -1015,15 +1015,11 @@ roots.
 μCMZ anonymity
 :::
 
-*Theorem 5.8.* μCMZ is anonymous (in the sense of *Framework*
-anonymity) given a knowledge-sound ZK proof system. The
-statistical-anonymity variant follows because μCMZ uses honest-verifier
-zero-knowledge presentations with statistically indistinguishable
-simulators.
-
-*TODO (Section 5.4).* Prove Theorem 5.8, stated in `Anonymity/Statements.lean`. Use the
-`SampleableGroup` typeclass (the game-construction variant of the
-prime-order-group typeclass).
+*Theorem 5.8* (O24 §5.4, p. 40) states that μCMZ is anonymous. The Lean theorem
+`μCMZ_anonymity` is the inequality of its proof at one instance: a nonzero crs,
+a key pair, an attribute vector and a predicate that holds of it. That μCMZ
+satisfies the anonymity predicate of *Framework*, and statistical anonymity, are
+not formalized.
 
 :::definition "mucmz_proof_systems_fixed_crs" (lean := "KVAC.Schemes.MicroCMZ.riuNIZKP, KVAC.Schemes.MicroCMZ.risNIZKP, KVAC.Schemes.MicroCMZ.rpNIZKP, KVAC.Schemes.MicroCMZ.riuDecRel, KVAC.Schemes.MicroCMZ.risDecRel, KVAC.Schemes.MicroCMZ.rpDecRel") (parent := "cmz_anonymity") (tags := "milestone")
 The proof system parameters `ZKP_cmz.iu`, `ZKP_cmz.is` and `ZKP_cmz.p` of
@@ -1425,6 +1421,15 @@ reduces that advantage to the printed knowledge-soundness term. H4 and H5
 replace the commitment and the presentation elements by uniform ones, at no
 cost by the perfect hiding of Pedersen commitments and the rerandomization of
 the MAC code.
+Each step has a node of its own: the step from H0 to H1 is
+{uses "mucmz_anonymity_h0_h1"}[], the step from H1 to H2 is
+{uses "mucmz_anonymity_h1_h2"}[], the step from H2 to H3 is
+{uses "mucmz_anonymity_h2_h3"}[], and the step from H3 to the simulated world
+is {uses "mucmz_anonymity_h3_sim"}[]. The last step is the composition of the
+steps through H4 and H5: H3 and the simulated world have the same output
+distribution. By the triangle inequality for the distinguishing advantage, the
+anonymity advantage is at most the sum of the bounds of the first three steps,
+and the last step adds nothing.
 :::
 
 # Extractability (Section 5.5)
