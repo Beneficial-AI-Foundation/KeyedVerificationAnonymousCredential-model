@@ -668,6 +668,148 @@ def ZKSimAdversary.toZK {simOracle : SimulationOracle H zkp} {sim : ZKSimulator 
       (zkSimulationOracleImpl simOracle crs + zkRegionROImpl H zkp ds.simRegion crs))
       (A.run crs)).run' ∅
 
+/-- `pure a` is confined to every region: it returns `a` and leaves the table as it is. -/
+theorem Region.confined_pure (P : Region H) {α : Type} (a : α) :
+    P.Confined (pure a : StateT H.Cache ProbComp α) := by
+  intro c
+  have hc : P.merge (P.restrict c) c = c := by
+    funext t
+    simp only [Region.merge, Region.restrict]
+    split_ifs <;> rfl
+  simp only [StateT.run_pure, pure_bind, hc]
+
+/-- The map of a computation confined to `P` is confined to `P`. -/
+theorem Region.Confined.map {P : Region H} {α β : Type} {m : StateT H.Cache ProbComp α}
+    (hm : P.Confined m) (f : α → β) : P.Confined (f <$> m) := by
+  intro c
+  simp only [StateT.run_map]
+  rw [hm c]
+  simp only [map_bind, map_pure, bind_map_left]
+
+/-- If the prover of `zkp` at `crs` is confined to `Q` on every statement and witness, then
+every answer of `zkProveReal`, the `Prove` oracle of the real world, is confined to `Q`. -/
+theorem zkProveReal_confined {zkp : NIZKPSyntax (OracleComp (ZKRO H))}
+    (decR : zkp.DecidableRelation) {Q : Region H} {secParam : Nat} (crs : zkp.Crs secParam)
+    (hprove : ∀ x w, Q.Confined (simulateQ (zkROImpl H) (zkp.prove crs x w)))
+    (q : ZKQuery H zkp crs) : Q.Confined (zkProveReal H zkp decR crs q) := by
+  rcases q with ⟨x, w⟩
+  simp only [zkProveReal]
+  split_ifs
+  · exact (hprove x w).map some
+  · exact Region.confined_pure Q none
+
+/-- If the simulator `sim` at `crs` is confined to `Q` on every statement, then every answer
+of `zkProveSim`, the `Prove` oracle of the simulated world, is confined to `Q`. -/
+theorem zkProveSim_confined {zkp : NIZKPSyntax (OracleComp (ZKRO H))}
+    (decR : zkp.DecidableRelation) (sim : ZKSimulator H zkp) {Q : Region H} {secParam : Nat}
+    (crs : zkp.Crs secParam) (hsim : ∀ x, Q.Confined (sim crs x))
+    (q : ZKQuery H zkp crs) : Q.Confined (zkProveSim H zkp decR sim crs q) := by
+  rcases q with ⟨x, w⟩
+  simp only [zkProveSim]
+  split_ifs
+  · exact (hsim x).map some
+  · exact Region.confined_pure Q none
+
+/-- Suppose that every answer of `proveImpl` is confined to `Q`, a region disjoint from `P`.
+Then a `Prove` query gives the same result on the table `P.merge loc glob` as
+`zkFwdProveImpl`, which forwards it to the `Prove` oracle of the game on the outer table
+`glob` and leaves the local table `loc` as it is. The two worlds use it with `zkProveReal`
+and with `zkProveSim` as `proveImpl`. -/
+theorem hstep_prove {zkp : NIZKPSyntax (OracleComp (ZKRO H))} {P Q : Region H}
+    (hPQ : P.Disjoint Q) {secParam : Nat} (crs : zkp.Crs secParam)
+    (proveImpl : QueryImpl (ZKProveSpec H zkp crs) (StateT H.Cache ProbComp))
+    (hconf : ∀ q, Q.Confined (proveImpl q)) (q : ZKQuery H zkp crs) (loc glob : H.Cache) :
+    (proveImpl q).run (P.merge loc glob) =
+      (fun r => (r.1.1, P.merge r.1.2 r.2)) <$>
+        (simulateQ (proveImpl + zkROImpl H) ((zkFwdProveImpl H zkp crs q).run loc)).run glob := by
+  have hsq : simulateQ (α := (ZKProveSpec H zkp crs).Range q) (proveImpl + zkROImpl H)
+      (query (spec := ZKAdvSpec H zkp crs) (.inl q) :
+        OracleComp (ZKAdvSpec H zkp crs) ((ZKProveSpec H zkp crs).Range q)) = proveImpl q :=
+    simulateQ_spec_query (proveImpl + zkROImpl H) (Sum.inl q)
+  rw [Region.Confined.run_merge_of_disjoint hPQ (hconf q) loc glob]
+  simp only [zkFwdProveImpl, StateT.run_lift, simulateQ_bind, hsq, simulateQ_pure,
+    StateT.run_bind, StateT.run_pure, map_bind, map_pure]
+  rw [map_eq_bind_pure_comp]
+  rfl
+
+/-- A simulation-oracle query confined to `P` gives the same result on the table
+`P.merge loc glob` as `zkSimulationOracleImpl` under the handlers `proveImpl + zkROImpl H` of
+the zero-knowledge game: the query runs on the local table `loc`, and the outer table `glob`
+stays as it is. It holds for every `proveImpl`. -/
+theorem zkSimulationOracleImpl_run_merge {zkp : NIZKPSyntax (OracleComp (ZKRO H))}
+    (simOracle : SimulationOracle H zkp) {secParam : Nat} (crs : zkp.Crs secParam)
+    (proveImpl : QueryImpl (ZKProveSpec H zkp crs) (StateT H.Cache ProbComp))
+    (P : Region H) (q : simOracle.Query crs)
+    (hq : P.Confined (simOracle.impl crs q)) (loc glob : H.Cache) :
+    (simOracle.impl crs q).run (P.merge loc glob) =
+      (fun r => (r.1.1, P.merge r.1.2 r.2)) <$>
+        (simulateQ (proveImpl + zkROImpl H)
+          ((zkSimulationOracleImpl simOracle crs q).run loc)).run glob := by
+  rw [zkSimulationOracleImpl, StateT.run_mk,
+    QueryImpl.simulateQ_liftM_eq_of_query (proveImpl + zkROImpl H) (unifFwdImpl H.spec)
+      (fun _ => by rfl),
+    unifFwdImpl.simulateQ_run, Functor.map_map, hq.run_merge loc glob]
+
+/-- One query of `ZKRO H` on the table `P.merge loc glob` gives what
+`zkRegionROImpl H zkp P crs` gives under the handlers `proveImpl + zkROImpl H` of the
+zero-knowledge game: a point of `P` is answered from the local table `loc`, every other query
+from the outer table `glob`. It holds for every region `P` and every `proveImpl`. -/
+theorem zkRegionROImpl_run_merge {zkp : NIZKPSyntax (OracleComp (ZKRO H))}
+    {secParam : Nat} (crs : zkp.Crs secParam)
+    (proveImpl : QueryImpl (ZKProveSpec H zkp crs) (StateT H.Cache ProbComp))
+    (P : Region H) (t : ℕ ⊕ H.Dom) (loc glob : H.Cache) :
+    (zkROImpl H t).run (P.merge loc glob) =
+      (fun r => (r.1.1, P.merge r.1.2 r.2)) <$>
+        (simulateQ (proveImpl + zkROImpl H) ((zkRegionROImpl H zkp P crs t).run loc)).run glob := by
+  rw [zkRegionROImpl, StateT.run_mk,
+    show simulateQ (proveImpl + zkROImpl H)
+        (liftM ((regionROImpl H P t).run loc) : OracleComp (ZKAdvSpec H zkp crs) _) =
+      simulateQ (zkROImpl H) ((regionROImpl H P t).run loc) from
+      QueryImpl.simulateQ_add_liftComp_right proveImpl (zkROImpl H) _]
+  exact regionROImpl_run_merge P t loc glob
+
+/-- Under domain separation, suppose that every answer of the `Prove` oracle `proveImpl`, at
+every crs of the security parameter `secParam`, is confined to the region of `zkp`. Then
+`zkSimRun` with `proveImpl` is the same program as `zkRun` with `proveImpl`, played by the
+reduction `A.toZK ds`. The real and the simulated world use it with `zkProveReal` and with
+`zkProveSim` as `proveImpl`. -/
+theorem zkSimRun_eq_zkRun_of_domainSeparated (simOracle : SimulationOracle H zkp)
+    (sim : ZKSimulator H zkp) (ds : ZKDomainSeparated H zkp simOracle sim)
+    (A : ZKSimAdversary H zkp simOracle)
+    (proveImpl : {secParam : Nat} → (crs : zkp.Crs secParam) →
+      QueryImpl (ZKProveSpec H zkp crs) (StateT H.Cache ProbComp))
+    (secParam : Nat)
+    (hconf : ∀ (crs : zkp.Crs secParam) (q : ZKQuery H zkp crs),
+      ds.region.Confined (proveImpl crs q)) :
+    zkSimRun simOracle A proveImpl secParam = zkRun H zkp (A.toZK ds) proveImpl secParam := by
+  have hsetup :=
+    Region.Confined.run_empty_of_disjoint ds.disjoint (ds.setup_confined secParam)
+  rw [zkSimRun, zkRun]
+  conv_lhs => rw [hsetup]
+  rw [bind_map_left]
+  refine bind_congr fun p => ?_
+  rcases p with ⟨crs, c0⟩
+  dsimp only
+  have hsplit : (simulateQ (proveImpl crs + (simOracle.impl crs + zkROImpl H)) (A.run crs)).run
+        (ds.simRegion.merge ∅ c0) =
+      (fun r => (r.1.1, ds.simRegion.merge r.1.2 r.2)) <$>
+        (simulateQ (proveImpl crs + zkROImpl H)
+          ((simulateQ (zkFwdProveImpl H zkp crs +
+              (zkSimulationOracleImpl simOracle crs + zkRegionROImpl H zkp ds.simRegion crs))
+            (A.run crs)).run ∅)).run c0 := by
+    refine simulateQ_split_eq ds.simRegion _ _ _ ?_ (A.run crs) ∅ c0
+    rintro (q | q | t) loc glob
+    · exact hstep_prove ds.disjoint crs (proveImpl crs) (hconf crs) q loc glob
+    · exact zkSimulationOracleImpl_run_merge simOracle crs (proveImpl crs) ds.simRegion q
+        (ds.sim_confined crs q) loc glob
+    · exact zkRegionROImpl_run_merge crs (proveImpl crs) ds.simRegion t loc glob
+  have hrun : (A.toZK ds).run crs =
+      (simulateQ (zkFwdProveImpl H zkp crs +
+        (zkSimulationOracleImpl simOracle crs + zkRegionROImpl H zkp ds.simRegion crs))
+        (A.run crs)).run' ∅ := rfl
+  rw [StateT.run'_eq, hsplit, hrun, StateT.run'_eq, StateT.run'_eq, simulateQ_map,
+    StateT.run_map, Functor.map_map, Functor.map_map]
+
 /-- **Zero knowledge with a simulation oracle.** Under domain separation, the
 zero-knowledge advantage with a simulation oracle, `ZKSimAdv`, equals the
 zero-knowledge advantage `ZKAdv` of the reduction `A.toZK ds`.
@@ -689,6 +831,10 @@ theorem zkSimAdv_eq_zkAdv_of_domainSeparated (simOracle : SimulationOracle H zkp
     (sim : ZKSimulator H zkp) (ds : ZKDomainSeparated H zkp simOracle sim)
     (A : ZKSimAdversary H zkp simOracle) (decR : zkp.DecidableRelation) (secParam : Nat) :
     ZKSimAdv simOracle decR A sim secParam = ZKAdv H zkp decR (A.toZK ds) sim secParam := by
-  sorry
+  rw [ZKSimAdv, ZKAdv, zkGameReal, zkGameSim,
+    zkSimRun_eq_zkRun_of_domainSeparated simOracle sim ds A _ secParam
+      (fun crs q => zkProveReal_confined decR crs (ds.prove_confined crs) q),
+    zkSimRun_eq_zkRun_of_domainSeparated simOracle sim ds A _ secParam
+      (fun crs q => zkProveSim_confined decR sim crs (ds.zksim_confined crs) q)]
 
 end KVAC.Core
