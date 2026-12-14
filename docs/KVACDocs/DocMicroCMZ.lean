@@ -20,6 +20,7 @@ import KVAC.Schemes.MicroCMZ.Anonymity.HybridP
 import KVAC.Schemes.MicroCMZ.Anonymity.HybridIs
 import KVAC.Schemes.MicroCMZ.Anonymity.Algebra
 import KVAC.Schemes.MicroCMZ.Anonymity.Present
+import KVAC.Schemes.MicroCMZ.Anonymity.Perfect
 import KVAC.Schemes.MicroCMZ.Extractability
 
 import KVAC.Schemes.MicroCMZ.AGMPolynomial
@@ -105,6 +106,9 @@ Files delivered under `KVAC/Schemes/MicroCMZ/`:
 - `Anonymity/Present.lean` — Section 5.4, one presentation of hybrid H3 against
   one presentation of the simulator of Theorem 5.8, and the lift of that
   comparison to every run of the distinguisher.
+- `Anonymity/Perfect.lean` — Section 5.4, hybrid H3 of the proof of Theorem 5.8
+  against the simulated world of the anonymity game: the two have the same
+  output distribution.
 - `Extractability.lean` — Section 5.5, the proof systems at the sampled crs, the
   candidate `Z` and the single-user extraction adversary.
 
@@ -1329,6 +1333,56 @@ then have the same distribution over the answer and the next table. For a
 `Present` query this is the equality above, or both answer `none`. For a
 random-oracle query both run the same random oracle. A VCV-io fact then gives
 the equality for every run of the distinguisher.
+:::
+
+:::theorem "mucmz_anonymity_h3_sim" (lean := "KVAC.Schemes.MicroCMZ.hybridH3_eq_anonGameSim") (parent := "cmz_anonymity") (tags := "milestone")
+Hybrid H3 of the proof of Theorem 5.8 against the simulated world (O24 §5.4,
+pp. 41 to 42), for the credential {uses "mucmz_construction"}[]. Let `G ≠ 0`
+be the generator and `H ≠ 0` the crs, and let the key `(x₀, xᵣ, x)` have the
+public parameters `X₀ = x₀•H`, `Xᵣ = xᵣ•G` and `Xᵢ = xᵢ•G`. Then, for every
+attribute vector `m`, every predicate `φ`, every issuer and every
+distinguisher, two games have the same output distribution, both from the
+empty random-oracle table. The first is hybrid H3 of
+{uses "mucmz_anonymity_hybrids"}[]. The second is the simulated world of
+{uses "kvac_anonymity"}[] with the simulator
+{uses "mucmz_anonymity_simulator"}[]. The predicate `φ` need not hold of `m`,
+and the statement takes no hypothesis on the regions of the random oracle.
+The paper passes from H3 to the simulated interaction through the hybrids H4
+and H5, each at no cost, and then says that the last hybrid is the simulated
+interaction. The statement here is the composition of these steps. H4 and H5
+are not defined as games of their own.
+:::
+
+:::proof "mucmz_anonymity_h3_sim"
+In H3 the user samples `s` and sends `C' = Σᵢ mᵢ•Xᵢ + s•G`. The simulator sends
+a uniform `C'`. Once `C'` is fixed, the two games run the same issuance, from
+the table that the issuer's preparation leaves. The simulator of `ZKP_cmz.iu`
+makes `π_iu` for `(C', X, φ)`, and the issuer answers. The user side makes
+three checks on an answer `(U', V', π_is)`: `U' ≠ 0`, the verifier accepts
+`π_is` on `(X₀, C' + Xᵣ, U', V')`, and the extractor of `ZKP_cmz.is` returns a
+witness `(x₀', u)` of {uses "ris_relation"}[] for that statement. So each game
+is the preparation, the draw of `s` or of `C'`, this common issuance, and
+then a run of the distinguisher.
+
+Fix `s` and a result that the common issuance can return at the commitment of
+`s`. If the issuer gave no answer or a check failed, neither game stores a
+state, and the distinguisher has the same output distribution in both, by the
+last fact of {uses "mucmz_anonymity_presentation"}[]. Otherwise H3 samples
+`r ≠ 0` and stores the credential `(r•U', r•(V' − s•U'))`, and the simulator
+stores `(pp, C', x₀')`. By {uses "mucmz_anonymity_algebra"}[], `x₀' = x₀` and
+`V' − s•U' = (x₀ + xᵣ + Σᵢ xᵢmᵢ)•U'`. So the stored credential is a valid MAC
+code on `m`, and `r•U' ≠ 0`. By the lift of
+{bpref "mucmz_anonymity_presentation"}[], the distinguisher has the same
+output distribution in both games, for every `r ≠ 0`. That lift needs a
+credential with `U ≠ 0`. So the two runs of the distinguisher are compared
+only at the results that the common issuance can return, and only at `r ≠ 0`.
+
+After this, `s` occurs only in its commitment. By
+{bpref "mucmz_anonymity_algebra"}[], the map `s ↦ Σᵢ mᵢ•Xᵢ + s•G` is a
+bijection from the scalars to the group, and a uniform sample sent through a
+bijection and given to a continuation has the distribution of a uniform
+sample of the target type given to it. So the draw of `s` can be replaced by
+the draw of `C'`, which gives the simulated world.
 :::
 
 :::theorem "mucmz_anonymity" (lean := "KVAC.Schemes.MicroCMZ.μCMZ_anonymity") (parent := "cmz_anonymity") (tags := "paper, O24 Thm 5.8")
