@@ -35,7 +35,8 @@ O24 §5.4, p. 41 says that an adversary `D′` against zero knowledge can be bui
 and does not write it out. `D′` runs the simulator of `ZKP_cmz.iu` itself, on
 a table of its own for the region `Piu`, and forwards every other
 random-oracle query and every `Prove` query to the zero-knowledge game. The
-printed bound of H2 names `ZKP_cmz.iu`; errata item 16 records it.
+printed bound of H2 names `ZKP_cmz.iu`; item A2.7 of
+`docs/findings/FINDINGS_AND_LESSONS.md` records it.
 
 The setup of `ZKP_cmz.p` returns `H` and makes no random-oracle query, so the
 game runs `anonPRedSim` at the crs `H` from the empty table, on one table that
