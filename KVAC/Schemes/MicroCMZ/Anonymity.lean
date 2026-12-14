@@ -83,7 +83,12 @@ mismatch", and gives no proof. The theorem has no hypothesis about it.
 **Gap.** The §3.3 games offer the random oracle only, so neither step follows
 from the printed advantages alone. Theorem 5.8 (p. 40) is printed for any
 "proof system for the relation R ⊇ R_cmz", and its proof holds under the
-Remark's condition, which the paper verifies for Schnorr proofs alone.
+Remark's condition, which the paper verifies for Schnorr proofs alone. The
+proof of Theorem 5.8 also needs knowledge soundness of `ZKP_cmz.is` for
+`R_cmz.is` (Eq. 10) exactly, the relation of `risNIZKP`: hybrids H3 to H5
+(p. 41) use all three equations of Eq. 10 for the witness `(x₀, u)` that the
+extractor returns, and knowledge soundness for a relation containing
+`R_cmz.is` gives a witness of that relation only.
 
 **Formalized.** `μCMZ_anonymity` states what the printed proof proves. It adds
 the condition as explicit arguments, which a user of the theorem must supply,
@@ -103,6 +108,10 @@ exist, so Theorem 5.3 and Theorem 1 carry them as well.
   `ZKP_cmz.p`.
 - `hext`, the extractor of `ZKP_cmz.is` reads the table inside `Pis` only.
 - `hiu_is`, `hiu_p` and `his_p`, the three regions are pairwise disjoint.
+
+The confinement hypotheses `hiu`, `his`, `hp`, `hiuSim`, `hpSim` and `hext`
+quantify over every security parameter and every crs `: G`, while the games of
+the bound run only at the security parameter and the crs `H` of the statement.
 
 **Why regions.** They keep the statement faithful to the paper. The paper has
 one random oracle `H_p` for every proof system (§3, p. 24), the anonymity
@@ -264,7 +273,12 @@ inside the zero-knowledge game of `ZKP_cmz.p`.
 
 **The hypotheses.** Theorem 5.8 (p. 40) is printed for any "proof system for
 the relation R ⊇ R_cmz", and its proof holds under the condition of Remark
-5.9, which the paper verifies for Schnorr proofs alone. The theorem states
+5.9, which the paper verifies for Schnorr proofs alone. The proof of Theorem
+5.8 also needs knowledge soundness of `ZKP_cmz.is` for `R_cmz.is` (Eq. 10)
+exactly, the relation of `risNIZKP`: hybrids H3 to H5 (p. 41) use all three
+equations of Eq. 10 for the witness `(x₀, u)` that the extractor returns, and
+knowledge soundness for a relation containing `R_cmz.is` gives a witness of
+that relation only. The theorem states
 what the printed proof proves and takes the condition as hypotheses, since no
 proof of the printed form exists. Each proof system, its simulator or its
 extractor, is confined to its own region of the random-oracle domain, and the

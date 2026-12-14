@@ -1084,7 +1084,7 @@ The hypotheses are the condition of Remark 5.9 as the region predicates of
 {uses "ksnd_simulation_oracle"}[].
 Each proof system, with its simulator or its extractor, is confined to its own
 region of the random-oracle domain, and the three regions are pairwise
-disjoint. The printed theorem has no such hypothesis and holds for any proof
+disjoint. The printed theorem has no such hypothesis and is stated for any proof
 system for a relation containing `R_cmz`, while its proof relies on the
 Remark, which the paper verifies for Schnorr proofs alone. The statement
 takes the condition as hypotheses because no proof of the printed form exists.
