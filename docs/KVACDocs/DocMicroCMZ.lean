@@ -15,6 +15,7 @@ import KVAC.Schemes.MicroCMZ.Anonymity
 import KVAC.Schemes.MicroCMZ.Anonymity.Reductions
 import KVAC.Schemes.MicroCMZ.Anonymity.Statements
 import KVAC.Schemes.MicroCMZ.Anonymity.Hybrids
+import KVAC.Schemes.MicroCMZ.Anonymity.HybridIu
 import KVAC.Schemes.MicroCMZ.Extractability
 
 import KVAC.Schemes.MicroCMZ.AGMPolynomial
@@ -79,6 +80,9 @@ Files delivered under `KVAC/Schemes/MicroCMZ/`:
 - `Anonymity/Hybrids.lean` — Section 5.4, the hybrids H1, H2 and H3 of the proof
   of Theorem 5.8, and two lemmas: the statements that the user proves at
   issuance and at a presentation satisfy their relations.
+- `Anonymity/HybridIu.lean` — Section 5.4, the step from H0 to H1 of the proof
+  of Theorem 5.8: the two worlds of the zero-knowledge game of `ZKP_cmz.iu`,
+  played by the first reduction, are H0 and H1.
 - `Extractability.lean` — Section 5.5, the proof systems at the sampled crs, the
   candidate `Z` and the single-user extraction adversary.
 
@@ -1093,6 +1097,41 @@ behind the guard `(x, w) ∈ R`, and these are the pairs that the reductions of
 Each relation is a conjunction of group equations and the predicate. The
 equations hold by the definition of the elements, and the predicate holds by
 hypothesis.
+:::
+
+:::theorem "mucmz_anonymity_h0_h1" (lean := "KVAC.Schemes.MicroCMZ.anonPresentImpl_snd_invariant, KVAC.Schemes.MicroCMZ.handler_snd_invariant, KVAC.Schemes.MicroCMZ.anonIuRedPresentImpl_run, KVAC.Schemes.MicroCMZ.simulateQ_anonIuRedPresentImpl_run', KVAC.Schemes.MicroCMZ.anonGameReal_eq_anonGameRun, KVAC.Schemes.MicroCMZ.zkGameReal_anonIuRed, KVAC.Schemes.MicroCMZ.zkGameSim_anonIuRed, KVAC.Schemes.MicroCMZ.advantage_H0_H1") (parent := "cmz_anonymity") (tags := "milestone")
+The step from H0 to H1 of the proof of Theorem 5.8 (O24 §5.4, p. 41). Fix a
+crs `H`, keys `sk` and `pp`, an issuer, a distinguisher, an attribute vector
+`m` and a predicate `φ` with `φ m = true`, and let `A′` be the first reduction
+of {uses "mucmz_anonymity_reductions"}[]. Then the real world of the
+zero-knowledge game of {uses "zk_game"}[] for `ZKP_cmz.iu`, played by `A′`, is
+the real anonymity game H0 of {uses "kvac_anonymity"}[] from the empty
+random-oracle table. The simulated world of that game, with any simulator of
+`ZKP_cmz.iu`, is the hybrid H1 of {uses "mucmz_anonymity_hybrids"}[] with that
+simulator. Both are equalities of programs. So the distinguishing advantage
+between H0 and H1 equals the zero-knowledge advantage of `A′` against
+`ZKP_cmz.iu`. The statements take no hypothesis on the regions of the random
+oracle: `A′` forwards every random-oracle query to the zero-knowledge game,
+and each game runs on one table. The paper says that an adversary `A′` against
+`ZKP_cmz.iu` can be built and does not write it out.
+:::
+
+:::proof "mucmz_anonymity_h0_h1"
+The setup of `ZKP_cmz.iu` returns `H` and makes no random-oracle query, so the
+zero-knowledge game runs `A′` at the crs `H` from the empty table. The two
+sides of each equality then run the same issuance steps in the same order.
+`A′` sends the statement `(C', X, φ)` and the witness `(m, s)` to the `Prove`
+oracle. By {uses "mucmz_relation_guards"}[] the pair is in `R_cmz.iu`, so the
+oracle answers with a proof: the prover's in the real world, the simulator's
+in the simulated world. After issuance the distinguisher runs. In the
+zero-knowledge game it runs under two handler layers: the `Present` oracle of
+`A′` with the forwarded random oracle, and below them the handlers of that
+game. In H0 and in H1 it runs under the handlers of the anonymity game, whose
+state is the random-oracle table and the stored credential, if any. A query to
+those handlers leaves the stored credential as it was, so the stored
+credential can be removed from the state. The two handlers then give the same
+result on every query, and so on every run of the distinguisher. The equality
+of the advantages follows from the two equalities of programs.
 :::
 
 :::definition "mucmz_anonymity_simulator" (lean := "KVAC.Schemes.MicroCMZ.μCMZSimState, KVAC.Schemes.MicroCMZ.μCMZAnonSimulator") (parent := "cmz_anonymity") (tags := "milestone")
