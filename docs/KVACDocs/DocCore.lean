@@ -181,6 +181,23 @@ extraction to disjoint regions. The reduction serves the simulation region
 from a local table.
 :::
 
+:::theorem "oracle_split" (lean := "KVAC.Core.simulateQ_split_eq_gen, KVAC.Core.simulateQ_split_eq, KVAC.Core.Region.restrict_merge, KVAC.Core.Region.merge_merge_left, KVAC.Core.Region.merge_merge_right, KVAC.Core.Region.restrict_merge_of_disjoint, KVAC.Core.Region.merge_comm_of_disjoint") (parent := "core_zkproof") (tags := "milestone")
+Let one handler answer oracle queries on one shared random-oracle table, and
+let a second handler keep a local table for a region and forward every other
+query to an outer handler with its own table, as the reduction of
+{uses "ksnd_simulation_oracle"}[] does for the simulation region. If, for every
+query and every pair of a local and an outer table, the first handler on the
+merge of the pair equals the second on the pair with its two resulting tables
+merged, then the same equation holds for every computation that makes such
+queries. The lemma `simulateQ_split_eq_gen` states this for any state types and
+any merge function, and `simulateQ_split_eq` is its instance at `Region.merge`,
+which reads the local table inside the region and the outer table outside it.
+The five identities of `Region.restrict` and `Region.merge` say that a merge
+reads its first argument inside the region only and its second argument outside
+it only, that a second region, disjoint from the first, reads the second
+argument of the merge, and that merges at two disjoint regions commute.
+:::
+
 :::theorem "remark_59" (lean := "KVAC.Core.ksndSimAdv_le_ksndAdv_of_domainSeparated") (parent := "core_zkproof") (tags := "milestone")
 *O24 Remark 5.9.* Under domain separation, the advantage in the
 game with a simulation oracle of {uses "ksnd_simulation_oracle"}[] is bounded by the
