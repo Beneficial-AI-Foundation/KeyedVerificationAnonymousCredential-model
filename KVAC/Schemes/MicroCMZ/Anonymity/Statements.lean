@@ -40,7 +40,7 @@ with respect to `μCMZAnonSimulator` is at most the zero-knowledge advantages of
 `ZKP_cmz.is`, for the reductions `anonIuRed`, `anonPRedSim` through
 `ZKSimAdversary.toZK`, and `anonIsRedSim` through `KSNDSimAdversary.toKSND`.
 The arguments `Piu` to `his_p` are the condition of Remark 5.9. The printed
-theorem has no such hypothesis and holds for any proof system for
+theorem has no such hypothesis and is stated for any proof system for
 `R ⊇ R_cmz`, while its proof relies on the Remark, which the paper verifies for
 Schnorr proofs alone. The statement takes the condition as hypotheses because
 no proof of the printed form exists, departure 4 of the module docstring of
