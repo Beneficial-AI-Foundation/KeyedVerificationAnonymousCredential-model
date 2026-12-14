@@ -46,7 +46,7 @@ variable (HS : HashSpec) (gen : G)
 variable (πiu : ∀ n, RiuProofSystem HS G F n) (πis : RisProofSystem HS G F)
   (πp : ∀ n, RpProofSystem HS G F n)
 
-/-- The user's presentation statement and witness satisfy `R_cmz.p` (O24 Eq. 11, `rpRel`)
+/-- The user's presentation statement and witness satisfy `R_cmz.p` (Eq. 11, `rpRel`)
 at every credential `σ`. For coins `(r, r', r⃗)` and a predicate `φ'` with `φ' m = true`,
 take `U' = r•σ.1`, `Cᵢ = mᵢ•U' + rᵢ•G` and `Z = Σᵢ rᵢ•Xᵢ − r'•H`, as `credPresentElems`
 does. Then `rpRel` holds on the statement `(U', X, C, Z, φ')` and the witness `(r', r⃗, m)`.
@@ -138,7 +138,7 @@ noncomputable def hybridH2 (simIu : ∀ n, RiuSimulator HS (πiu n))
 `none` when `U' = 0`. Otherwise it saves the random-oracle table and verifies `π_is` on the
 statement `(X₀, C' + Xᵣ, U', V')`, and it returns `none` when the verifier rejects. On
 acceptance it runs `extIs` on the saved table and returns `none` unless the result is a
-witness of `R_cmz.is` (O24 Eq. 10, `risRel`). Then it unblinds as `credIssueUsr₂` does: it
+witness of `R_cmz.is` (Eq. 10, `risRel`). Then it unblinds as `credIssueUsr₂` does: it
 samples `r` with `uniformUnits` and returns `(r•U', r•(V' − s•U'))`. The checks and the
 extraction are those of `simI₂` of `μCMZAnonSimulator`. The game continues from the table that
 the verifier leaves. -/

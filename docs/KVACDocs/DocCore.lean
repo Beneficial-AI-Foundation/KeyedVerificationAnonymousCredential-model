@@ -198,6 +198,19 @@ it only, that a second region, disjoint from the first, reads the second
 argument of the merge, and that merges at two disjoint regions commute.
 :::
 
+:::proof "oracle_split"
+The second handler, run under the outer handler, is one handler on pairs of a
+local and an outer table. Running a computation under the pair handler equals
+running it under the second handler and then under the outer one. The
+hypothesis says that the merge of the pair turns each query of the pair handler
+into the same query of the first handler. A map of states that commutes with
+every query commutes with the run of every computation, by induction on the
+computation. This gives `simulateQ_split_eq_gen`, and `simulateQ_split_eq`
+takes `Region.merge` for the merge function. Each of the five identities is an
+equality of tables, checked at each point by cases on whether the point lies in
+the region, or in one of the two disjoint regions.
+:::
+
 :::theorem "confined_on_merged_table" (lean := "KVAC.Core.Region.Confined.run_merge, KVAC.Core.Region.Confined.run_merge_of_disjoint, KVAC.Core.map_merge_run_simulateQ_liftM, KVAC.Core.simulationOracleImpl_run_merge") (parent := "core_zkproof") (tags := "milestone")
 Confined computations on a merged table. Regions, confinement, the merge of
 two tables and the reduction's handler `simulationOracleImpl` are those of

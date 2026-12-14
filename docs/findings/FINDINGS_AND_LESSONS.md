@@ -181,6 +181,7 @@ A6.4 **Anonymity of μCMZ, §5.4.**
 
 - **Theorem 5.8 at a fixed crs.** The §3.3 advantages in the bound are taken on views that fix the crs at the H of the anonymity game, since a pointwise advantage is not bounded by sampled ones in general.
 - **The anonymity simulator takes a trace extractor**, a function of the crs, the statement, the proof and the table. Definition 4.4 puts ∃Sim before ∀A, so the simulator cannot depend on the adversary a `KSNDExtractor` takes. The §9 extractor also reads the algebraic representations, which the instantiation of [#3](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/issues/3) must carry in the proof or in the table.
+- **The knowledge-soundness reduction of Theorem 5.8 outputs every answer of the issuer.** The A″ of the paper "returns the proof π_is for which extraction fails" (§5.4, p. 41). `anonIsRedSim` outputs the statement (X₀, C′ + Xᵣ, U′, V′) and π_is on every answer of the issuer, U′ = 0 included, and the statement (0, 0, 0, 0) with a default proof when the issuer gives no answer. A reduction that outputs only the failing proof would have to decide extraction failure itself. The bound holds as printed: the event that the proof charges to knowledge soundness, extraction failing on an accepted π_is with U′ ≠ 0, wins the game. The game may also be won on the outputs at U′ = 0 or with no answer, which only makes the advantage larger, so the bound may hold with slack.
 
 A6.5 **One-more unforgeability and the anonymous token, §5.6 and §5.2.**
 

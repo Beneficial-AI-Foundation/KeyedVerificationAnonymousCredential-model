@@ -87,7 +87,8 @@ Files delivered under `KVAC/Schemes/MicroCMZ/`:
   issuance and at a presentation satisfy their relations.
 - `Anonymity/HybridIu.lean` — Section 5.4, the step from H0 to H1 of the proof
   of Theorem 5.8: the two worlds of the zero-knowledge game of `ZKP_cmz.iu`,
-  played by the first reduction, are H0 and H1.
+  played by `A′`, the reduction against zero knowledge of `ZKP_cmz.iu`
+  (§5.4, p. 41), are H0 and H1.
 - `Anonymity/HybridP.lean` — Section 5.4, the step from H1 to H2 of the proof
   of Theorem 5.8: the two worlds of the zero-knowledge game of `ZKP_cmz.p` with
   the simulation oracle of `ZKP_cmz.iu`, played by the adversary of hybrid H2,
@@ -96,15 +97,16 @@ Files delivered under `KVAC/Schemes/MicroCMZ/`:
   of Theorem 5.8: each of the two hybrids as one shared prefix, which runs the
   extractor of `ZKP_cmz.is`, followed by a continuation of its own. The
   continuations differ only on an event that is at most as likely as a win of
-  the third reduction in the knowledge-soundness game of `ZKP_cmz.is` with the
+  `anonIsRedSim`, the reduction against knowledge soundness of `ZKP_cmz.is`
+  (§5.4, p. 41), in the knowledge-soundness game of `ZKP_cmz.is` with the
   simulation oracle of `ZKP_cmz.iu`. Under the condition of Remark 5.9, the
   distinguishing advantage between H2 and H3 is at most the term
   `Adv^ksnd_{ZKP_cmz.is,A″}` of the bound of Theorem 5.8.
 - `Anonymity/Algebra.lean` — Section 5.4, the facts about scalars and group
   elements on which hybrids H4 and H5 of the proof of Theorem 5.8 rest, and one
   fact about distributions.
-- `Anonymity/Present.lean` — Section 5.4, one presentation of hybrid H3 against
-  one presentation of the simulator of Theorem 5.8, and the lift of that
+- `Anonymity/Present.lean` — Section 5.4, one presentation by the user in hybrid
+  H3 and one by the simulator of Theorem 5.8, and the lift of that
   comparison to every run of the distinguisher.
 - `Anonymity/Perfect.lean` — Section 5.4, hybrid H3 of the proof of Theorem 5.8
   against the simulated world of the anonymity game: the two have the same
@@ -1015,7 +1017,7 @@ roots.
 μCMZ anonymity
 :::
 
-*Theorem 5.8* (O24 §5.4, p. 40) states that μCMZ is anonymous. The Lean theorem
+*Theorem 5.8* (§5.4, p. 40) states that μCMZ is anonymous. The Lean theorem
 `μCMZ_anonymity` is the inequality of its proof at one instance: a nonzero crs,
 a key pair, an attribute vector and a predicate that holds of it. That μCMZ
 satisfies the anonymity predicate of *Framework*, and statistical anonymity, are
@@ -1124,8 +1126,8 @@ hypothesis.
 :::theorem "mucmz_anonymity_h0_h1" (lean := "KVAC.Schemes.MicroCMZ.anonPresentImpl_snd_invariant, KVAC.Schemes.MicroCMZ.handler_snd_invariant, KVAC.Schemes.MicroCMZ.anonIuRedPresentImpl_run, KVAC.Schemes.MicroCMZ.simulateQ_anonIuRedPresentImpl_run', KVAC.Schemes.MicroCMZ.anonGameReal_eq_anonGameRun, KVAC.Schemes.MicroCMZ.zkGameReal_anonIuRed, KVAC.Schemes.MicroCMZ.zkGameSim_anonIuRed, KVAC.Schemes.MicroCMZ.advantage_H0_H1") (parent := "cmz_anonymity") (tags := "milestone")
 The step from H0 to H1 of the proof of Theorem 5.8 (O24 §5.4, p. 41). Fix a
 crs `H`, keys `sk` and `pp`, an issuer, a distinguisher, an attribute vector
-`m` and a predicate `φ` with `φ m = true`, and let `A′` be the first reduction
-of {uses "mucmz_anonymity_reductions"}[]. Then the real world of the
+`m` and a predicate `φ` with `φ m = true`, and let `A′` be the reduction
+against zero knowledge of `ZKP_cmz.iu` of {uses "mucmz_anonymity_reductions"}[]. Then the real world of the
 zero-knowledge game of {uses "zk_game"}[] for `ZKP_cmz.iu`, played by `A′`, is
 the real anonymity game H0 of {uses "kvac_anonymity"}[] from the empty
 random-oracle table. The simulated world of that game, with any simulator of
@@ -1250,9 +1252,9 @@ simulates `π_p`. The term `u'•Xᵣ` and the nonzero `U'` are errata items 15
 and 14 of issue #149.
 :::
 
-:::theorem "mucmz_anonymity_algebra" (lean := "KVAC.Schemes.MicroCMZ.smul_bijective_of_ne_zero, KVAC.Schemes.MicroCMZ.x0_pin, KVAC.Schemes.MicroCMZ.extract_unblind_eq, KVAC.Schemes.MicroCMZ.pedersen_bij, KVAC.Schemes.MicroCMZ.evalDist_bind_uniform_bijective") (parent := "cmz_anonymity") (tags := "milestone")
+:::theorem "mucmz_anonymity_algebra" (lean := "KVAC.Schemes.MicroCMZ.smul_bijective_of_ne_zero, KVAC.Schemes.MicroCMZ.extract_unblind_eq, KVAC.Schemes.MicroCMZ.pedersen_bij, KVAC.Schemes.MicroCMZ.evalDist_bind_uniform_bijective") (parent := "cmz_anonymity") (tags := "milestone")
 The facts about scalars and group elements on which hybrids H4 and H5 of the
-proof of Theorem 5.8 rest (O24 §5.4, p. 41), for the credential
+proof of Theorem 5.8 rest (§5.4, p. 41), for the credential
 {uses "mucmz_construction"}[] over the base MAC {uses "mucmz_base_mac"}[], and
 one fact about distributions. Let `G ≠ 0` be the generator and `H ≠ 0` the
 crs, and let the key `(x₀, xᵣ, x)` have the public parameters `X₀ = x₀•H`,
@@ -1283,7 +1285,7 @@ the image of a uniform sample under a bijection is uniform.
 
 :::theorem "mucmz_anonymity_presentation" (lean := "KVAC.Schemes.MicroCMZ.anonDistImpl, KVAC.Schemes.MicroCMZ.present_evalDist_congr, KVAC.Schemes.MicroCMZ.present_evalDist_congr_none, KVAC.Schemes.MicroCMZ.present_dist_eq, KVAC.Schemes.MicroCMZ.present_lift_eq") (parent := "cmz_anonymity") (tags := "milestone")
 One presentation in the last hybrids of the proof of Theorem 5.8 (O24 §5.4,
-p. 41), honest against simulated, for the credential
+p. 41), by the user and by the simulator, for the credential
 {uses "mucmz_construction"}[], and its lift to the distinguisher. Let `G ≠ 0`
 be the generator and `H ≠ 0` the crs, and let the key `(x₀, xᵣ, x)` have the
 public parameters `X₀ = x₀•H`, `Xᵣ = xᵣ•G` and `Xᵢ = xᵢ•G`. Let `(U, V)` be a
@@ -1344,7 +1346,7 @@ empty random-oracle table. The first is hybrid H3 of
 {uses "mucmz_anonymity_simulator"}[]. The predicate `φ` need not hold of `m`,
 and the statement takes no hypothesis on the regions of the random oracle.
 The paper passes from H3 to the simulated interaction through the hybrids H4
-and H5, each at no cost, and then says that the last hybrid is the simulated
+and H5, each with equal output distributions, and then says that the last hybrid is the simulated
 interaction. The statement here is the composition of these steps. H4 and H5
 are not defined as games of their own.
 :::
@@ -1382,7 +1384,7 @@ the draw of `C'`, which gives the simulated world.
 :::
 
 :::theorem "mucmz_anonymity_instance" (lean := "KVAC.Schemes.MicroCMZ.μCMZ_anonymity") (parent := "cmz_anonymity") (tags := "milestone")
-The bound of O24 Theorem 5.8 at one instance. Fix a generator `gen ≠ 0`, a crs `H ≠ 0`, keys in the
+The bound of Theorem 5.8 (§5.4, p. 40) at one instance. Fix a generator `gen ≠ 0`, a crs `H ≠ 0`, keys in the
 support of key generation, an attribute vector and a predicate holding of it.
 The anonymity advantage {uses "kvac_anonymity"}[] of μCMZ
 ({uses "mucmz_construction"}[]) from the empty random-oracle table with respect
