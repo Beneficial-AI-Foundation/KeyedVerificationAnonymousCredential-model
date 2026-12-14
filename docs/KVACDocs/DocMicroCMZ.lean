@@ -17,6 +17,7 @@ import KVAC.Schemes.MicroCMZ.Anonymity.Statements
 import KVAC.Schemes.MicroCMZ.Anonymity.Hybrids
 import KVAC.Schemes.MicroCMZ.Anonymity.HybridIu
 import KVAC.Schemes.MicroCMZ.Anonymity.HybridP
+import KVAC.Schemes.MicroCMZ.Anonymity.HybridIs
 import KVAC.Schemes.MicroCMZ.Extractability
 
 import KVAC.Schemes.MicroCMZ.AGMPolynomial
@@ -88,6 +89,14 @@ Files delivered under `KVAC/Schemes/MicroCMZ/`:
   of Theorem 5.8: the two worlds of the zero-knowledge game of `ZKP_cmz.p` with
   the simulation oracle of `ZKP_cmz.iu`, played by the adversary of hybrid H2,
   are H1 and H2.
+- `Anonymity/HybridIs.lean` — Section 5.4, the step from H2 to H3 of the proof
+  of Theorem 5.8: each of the two hybrids as one shared prefix, which runs the
+  extractor of `ZKP_cmz.is`, followed by a continuation of its own. The
+  continuations differ only on an event that is at most as likely as a win of
+  the third reduction in the knowledge-soundness game of `ZKP_cmz.is` with the
+  simulation oracle of `ZKP_cmz.iu`. Under the condition of Remark 5.9, the
+  distinguishing advantage between H2 and H3 is at most the term
+  `Adv^ksnd_{ZKP_cmz.is,A″}` of the bound of Theorem 5.8.
 - `Extractability.lean` — Section 5.5, the proof systems at the sampled crs, the
   candidate `Z` and the single-user extraction adversary.
 
@@ -1180,6 +1189,45 @@ the distinguisher. By the two equalities of programs, the distinguishing
 advantage between H1 and H2 is the zero-knowledge advantage with the
 simulation oracle, and {uses "zk_simulation_oracle"}[] equates it with the
 zero-knowledge advantage of `D′`.
+:::
+
+:::theorem "mucmz_anonymity_h2_h3" (lean := "KVAC.Schemes.MicroCMZ.advantage_H2_H3") (parent := "cmz_anonymity") (tags := "milestone")
+The step from H2 to H3 of the proof of Theorem 5.8 (O24 §5.4, p. 41). Fix a
+crs `H`, keys `sk` and `pp`, an attribute vector `m`, a predicate `φ`, the
+simulators and the extractor of {uses "mucmz_simulators_extractor"}[], an
+issuer and a distinguisher. Suppose that the simulator of `ZKP_cmz.iu` is
+confined to one region of the random oracle, that `ZKP_cmz.is` and its
+extractor are confined to a second region, and that the two regions are
+disjoint: the condition of Remark 5.9 as the region predicates of
+{uses "ksnd_simulation_oracle"}[]. Then the distinguishing advantage between
+the hybrids H2 and H3 of {uses "mucmz_anonymity_hybrids"}[] is at most the
+knowledge-soundness advantage `Adv^ksnd_{ZKP_cmz.is,A″}` of
+{uses "extraction_game"}[]. Here `A″` is the reduction of
+{uses "mucmz_anonymity_reductions"}[] with the record `dsIs` of
+{uses "mucmz_domain_separation"}[]. This is the third term of the bound of
+{bpref "mucmz_anonymity"}[]. The distinguishing advantage is the absolute
+difference of the probabilities that H2 and H3 output `true`. The paper
+writes the step as the one-sided bound
+`Adv^{H3}_{A,D} ≥ Adv^{H2}_{A,D} − Adv^ksnd_{ZKP_cmz.is,A″}`. The statement
+takes no hypothesis on the generator, the crs, the keys or the predicate.
+:::
+
+:::proof "mucmz_anonymity_h2_h3"
+Up to the verification of `π_is`, H2 and H3 run the same issuance, so each is
+one shared prefix followed by a continuation of its own. After an accepted
+`π_is` the prefix also runs the extractor of `ZKP_cmz.is`. H2 does not use its
+result, and this draw leaves the distribution of H2 as it was. The two
+continuations have the same distribution unless the verifier accepted and the
+extractor returned no witness of {uses "ris_relation"}[]. So the
+distinguishing advantage is at most the probability of this event. The
+adversary of hybrid H3, in the knowledge-soundness game with the simulation
+oracle {uses "mucmz_remark_59_oracle"}[], runs the same issuance steps and
+outputs the statement and the proof `π_is` of the issuer's answer. When the
+issuer gives no answer, or `U' = 0`, the event does not hold, and the game may
+still be won. Otherwise the event holds exactly when the game is won. So the
+event is at most as likely as a win of that adversary, and
+{uses "remark_59"}[] bounds this probability by the knowledge-soundness
+advantage of `A″`.
 :::
 
 :::definition "mucmz_anonymity_simulator" (lean := "KVAC.Schemes.MicroCMZ.μCMZSimState, KVAC.Schemes.MicroCMZ.μCMZAnonSimulator") (parent := "cmz_anonymity") (tags := "milestone")
