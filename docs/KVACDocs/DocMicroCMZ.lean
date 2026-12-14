@@ -18,6 +18,7 @@ import KVAC.Schemes.MicroCMZ.Anonymity.Hybrids
 import KVAC.Schemes.MicroCMZ.Anonymity.HybridIu
 import KVAC.Schemes.MicroCMZ.Anonymity.HybridP
 import KVAC.Schemes.MicroCMZ.Anonymity.HybridIs
+import KVAC.Schemes.MicroCMZ.Anonymity.Algebra
 import KVAC.Schemes.MicroCMZ.Extractability
 
 import KVAC.Schemes.MicroCMZ.AGMPolynomial
@@ -97,6 +98,9 @@ Files delivered under `KVAC/Schemes/MicroCMZ/`:
   simulation oracle of `ZKP_cmz.iu`. Under the condition of Remark 5.9, the
   distinguishing advantage between H2 and H3 is at most the term
   `Adv^ksnd_{ZKP_cmz.is,A″}` of the bound of Theorem 5.8.
+- `Anonymity/Algebra.lean` — Section 5.4, the facts about scalars and group
+  elements on which hybrids H4 and H5 of the proof of Theorem 5.8 rest, and one
+  fact about distributions.
 - `Extractability.lean` — Section 5.5, the proof systems at the sampled crs, the
   candidate `Z` and the single-user extraction adversary.
 
@@ -1240,6 +1244,37 @@ random commitment with a simulated `π_iu` and extracts the issuer's `x₀` from
 `C_V` and `Cᵢ = γᵢ•G`, computes `Z = x₀•U' + u'•Xᵣ + Σᵢ γᵢ•Xᵢ − C_V` and
 simulates `π_p`. The term `u'•Xᵣ` and the nonzero `U'` are errata items 15
 and 14 of issue #149.
+:::
+
+:::theorem "mucmz_anonymity_algebra" (lean := "KVAC.Schemes.MicroCMZ.smul_bijective_of_ne_zero, KVAC.Schemes.MicroCMZ.x0_pin, KVAC.Schemes.MicroCMZ.extract_unblind_eq, KVAC.Schemes.MicroCMZ.pedersen_bij, KVAC.Schemes.MicroCMZ.evalDist_bind_uniform_bijective") (parent := "cmz_anonymity") (tags := "milestone")
+The facts about scalars and group elements on which hybrids H4 and H5 of the
+proof of Theorem 5.8 rest (O24 §5.4, p. 41), for the credential
+{uses "mucmz_construction"}[] over the base MAC {uses "mucmz_base_mac"}[], and
+one fact about distributions. Let `G ≠ 0` be the generator and `H ≠ 0` the
+crs, and let the key `(x₀, xᵣ, x)` have the public parameters `X₀ = x₀•H`,
+`Xᵣ = xᵣ•G` and `Xᵢ = xᵢ•G`. For every `g ≠ 0`, the map `a ↦ a•g` is a
+bijection from the scalars to the group. If `x₀•H = x₀'•H`, then `x₀ = x₀'`.
+So the scalar that the extractor of hybrid H3 returns for `X₀` is the key's
+`x₀`. Let `C' = Σᵢ mᵢ•Xᵢ + s•G` be the user's commitment, and let `(x₀', u)` be
+a witness of {uses "ris_relation"}[] for the statement `(X₀, C' + Xᵣ, U', V')`.
+Then `V' − s•U' = (x₀ + xᵣ + Σᵢ xᵢmᵢ)•U'`. So the unblinded pair
+`(U', V' − s•U')` satisfies the MAC equation of the key on `m`. For every `m`
+and all bases `X`, the map `s ↦ Σᵢ mᵢ•Xᵢ + s•G` is a bijection from the scalars
+to the group. So the commitment of a uniform `s` is uniform, as is the `C'` of
+{bpref "mucmz_anonymity_simulator"}[]. The fact about distributions holds for
+every probabilistic computation of VCV-io. A uniform sample sent through a
+bijection and given to a continuation has the distribution of a uniform sample
+of the target type given to that continuation.
+:::
+
+:::proof "mucmz_anonymity_algebra"
+The group is simple, so the multiples of a nonzero `g` are the whole group,
+and the scalar action on a nonzero element is injective. This gives the first
+two facts. For the third, the relation gives `U' = u•G`, `X₀ = x₀'•H` and
+`V' = x₀'•U' + u•(C' + Xᵣ)`. The second fact gives `x₀' = x₀`, and the
+equation follows by module algebra over `G`. The fourth is a translation after
+the bijection `s ↦ s•G`. The fact about distributions is the VCV-io fact that
+the image of a uniform sample under a bijection is uniform.
 :::
 
 :::theorem "mucmz_anonymity" (lean := "KVAC.Schemes.MicroCMZ.μCMZ_anonymity") (parent := "cmz_anonymity") (tags := "paper, O24 Thm 5.8")
