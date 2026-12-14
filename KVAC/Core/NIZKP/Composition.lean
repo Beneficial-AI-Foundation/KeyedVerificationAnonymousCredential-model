@@ -200,6 +200,43 @@ region only and writes nothing outside it. -/
 def Confined (P : Region H) {α : Type} (m : StateT H.Cache ProbComp α) : Prop :=
   ∀ c, m.run c = (m.run (P.restrict c) >>= fun ac => pure (ac.1, P.merge ac.2 c))
 
+/-- Inside the region a merged cache reads its first argument. -/
+theorem restrict_merge (P : Region H) (a b : H.Cache) :
+    P.restrict (P.merge a b) = P.restrict a := by
+  funext t
+  simp only [merge, restrict]
+  split_ifs <;> rfl
+
+/-- A merge reads its first argument inside the region only. -/
+theorem merge_merge_left (P : Region H) (a b c : H.Cache) :
+    P.merge (P.merge a b) c = P.merge a c := by
+  funext t
+  simp only [merge]
+  split_ifs <;> rfl
+
+/-- A merge reads its second argument outside the region only. -/
+theorem merge_merge_right (P : Region H) (a b c : H.Cache) :
+    P.merge a (P.merge b c) = P.merge a c := by
+  funext t
+  simp only [merge]
+  split_ifs <;> rfl
+
+/-- A region disjoint from `P` reads the second argument of a merge at `P`. -/
+theorem restrict_merge_of_disjoint {P Q : Region H} (h : P.Disjoint Q) (a b : H.Cache) :
+    Q.restrict (P.merge a b) = Q.restrict b := by
+  funext t
+  by_cases hP : P t = true
+  · simp [restrict, h t hP]
+  · simp [merge, restrict, hP]
+
+/-- Merges at two disjoint regions commute. -/
+theorem merge_comm_of_disjoint {P Q : Region H} (h : P.Disjoint Q) (a b c : H.Cache) :
+    Q.merge a (P.merge b c) = P.merge b (Q.merge a c) := by
+  funext t
+  by_cases hP : P t = true
+  · simp [merge, hP, h t hP]
+  · simp [merge, hP]
+
 end Region
 
 /-- A trace extractor that reads the region only. -/
@@ -251,6 +288,48 @@ structure DomainSeparated (H : HashSpec) (zkp : NIZKPSyntax (OracleComp (ZKRO H)
     (π : zkp.Proof crs), region.Confined (simulateQ (zkROImpl H) (zkp.verify crs x π))
   /-- The extractor reads the region of `zkp` only. -/
   ext_confined : e.ConfinedTo region
+
+/-! ## The oracle split -/
+
+/-- The split for any merge function. -/
+theorem simulateQ_split_eq_gen {ι ι' : Type} {spec : OracleSpec ι} {spec' : OracleSpec ι'}
+    {σ τ ρ : Type} (merge : σ → τ → ρ)
+    (shared : QueryImpl spec (StateT ρ ProbComp))
+    (split : QueryImpl spec (StateT σ (OracleComp spec')))
+    (outer : QueryImpl spec' (StateT τ ProbComp))
+    (hstep : ∀ (q : ι) (loc : σ) (glob : τ),
+      (shared q).run (merge loc glob) =
+        (fun r => (r.1.1, merge r.1.2 r.2)) <$>
+          (simulateQ outer ((split q).run loc)).run glob)
+    {α : Type} (oa : OracleComp spec α) (loc : σ) (glob : τ) :
+    (simulateQ shared oa).run (merge loc glob) =
+      (fun r => (r.1.1, merge r.1.2 r.2)) <$>
+        (simulateQ outer ((simulateQ split oa).run loc)).run glob := by
+  rw [simulateQ_mapStateTBase_run_eq_map_flattenStateT, Functor.map_map]
+  exact (map_run_simulateQ_eq_of_query_map_eq
+    ((outer.mapStateTBase split).flattenStateT) shared (fun p => merge p.1 p.2)
+    (fun t s => by
+      rw [hstep t s.1 s.2]
+      simp [QueryImpl.flattenStateT, QueryImpl.mapStateTBase, Functor.map_map])
+    oa (loc, glob)).symm
+
+/-- One shared table versus a private table for the region `P` with every other
+query forwarded to the outer table. If each single query agrees, the whole run
+agrees: the shared table is the merge of the private and the outer one. -/
+theorem simulateQ_split_eq {H : HashSpec} (P : Region H) {ι ι' : Type}
+    {spec : OracleSpec ι} {spec' : OracleSpec ι'}
+    (shared : QueryImpl spec (StateT H.Cache ProbComp))
+    (split : QueryImpl spec (StateT H.Cache (OracleComp spec')))
+    (outer : QueryImpl spec' (StateT H.Cache ProbComp))
+    (hstep : ∀ (q : ι) (loc glob : H.Cache),
+      (shared q).run (P.merge loc glob) =
+        (fun r => (r.1.1, P.merge r.1.2 r.2)) <$>
+          (simulateQ outer ((split q).run loc)).run glob)
+    {α : Type} (oa : OracleComp spec α) (loc glob : H.Cache) :
+    (simulateQ shared oa).run (P.merge loc glob) =
+      (fun r => (r.1.1, P.merge r.1.2 r.2)) <$>
+        (simulateQ outer ((simulateQ split oa).run loc)).run glob :=
+  simulateQ_split_eq_gen P.merge shared split outer hstep oa loc glob
 
 /-! ## The reduction of Remark 5.9 -/
 
