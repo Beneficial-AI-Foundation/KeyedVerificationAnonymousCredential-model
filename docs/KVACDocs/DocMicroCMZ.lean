@@ -1054,7 +1054,7 @@ The §3.3 simulator of `ZKP_cmz.iu` at the crs `H`
 the reduction of hybrid H2 of Theorem 5.8 (O24 §5.4, p. 41) runs inside the
 zero-knowledge game of `ZKP_cmz.p`. With it, the domain-separation records of
 hybrids H3 and H2, assembled from the region hypotheses of
-{bpref "mucmz_anonymity"}[]. For H3, the record of
+{bpref "mucmz_anonymity_instance"}[]. For H3, the record of
 {uses "ksnd_simulation_oracle"}[] for `ZKP_cmz.is` and the oracle
 {uses "mucmz_remark_59_oracle"}[]: the simulator of `ZKP_cmz.iu` in one region,
 the setup, the verifier and the extractor of `ZKP_cmz.is` in a disjoint one.
@@ -1213,7 +1213,7 @@ knowledge-soundness advantage `Adv^ksnd_{ZKP_cmz.is,A″}` of
 {uses "extraction_game"}[]. Here `A″` is the reduction of
 {uses "mucmz_anonymity_reductions"}[] with the record `dsIs` of
 {uses "mucmz_domain_separation"}[]. This is the third term of the bound of
-{bpref "mucmz_anonymity"}[]. The distinguishing advantage is the absolute
+{bpref "mucmz_anonymity_instance"}[]. The distinguishing advantage is the absolute
 difference of the probabilities that H2 and H3 output `true`. The paper
 writes the step as the one-sided bound
 `Adv^{H3}_{A,D} ≥ Adv^{H2}_{A,D} − Adv^ksnd_{ZKP_cmz.is,A″}`. The statement
@@ -1381,8 +1381,8 @@ sample of the target type given to it. So the draw of `s` can be replaced by
 the draw of `C'`, which gives the simulated world.
 :::
 
-:::theorem "mucmz_anonymity" (lean := "KVAC.Schemes.MicroCMZ.μCMZ_anonymity") (parent := "cmz_anonymity") (tags := "paper, O24 Thm 5.8")
-*O24 Theorem 5.8.* Fix a generator `gen ≠ 0`, a crs `H ≠ 0`, keys in the
+:::theorem "mucmz_anonymity_instance" (lean := "KVAC.Schemes.MicroCMZ.μCMZ_anonymity") (parent := "cmz_anonymity") (tags := "milestone")
+The bound of O24 Theorem 5.8 at one instance. Fix a generator `gen ≠ 0`, a crs `H ≠ 0`, keys in the
 support of key generation, an attribute vector and a predicate holding of it.
 The anonymity advantage {uses "kvac_anonymity"}[] of μCMZ
 ({uses "mucmz_construction"}[]) from the empty random-oracle table with respect
@@ -1407,7 +1407,7 @@ takes the condition as hypotheses because the printed proof relies on Remark
 5.9 in H₁→H₂ and H₂→H₃, while the printed statement omits that condition.
 :::
 
-:::proof "mucmz_anonymity"
+:::proof "mucmz_anonymity_instance"
 The hybrid argument of §5.4, pp. 40 to 41. H1 and H2 replace `π_iu` and
 `π_p` by simulated proofs, charged to zero knowledge of `ZKP_cmz.iu` and
 `ZKP_cmz.p`. The reduction of H2 runs the simulator of `ZKP_cmz.iu` inside the
@@ -1418,9 +1418,9 @@ knowledge of `ZKP_cmz.p`.
 H3 extracts `(x₀, u)` from `π_is` in the game with a simulation oracle for
 `ZKP_cmz.iu`, {uses "mucmz_remark_59_oracle"}[], and {uses "remark_59"}[]
 reduces that advantage to the printed knowledge-soundness term. H4 and H5
-replace the commitment and the presentation elements by uniform ones, at no
-cost by the perfect hiding of Pedersen commitments and the rerandomization of
-the MAC code.
+replace the commitment and the presentation elements by uniform ones, with
+equal output distributions by the perfect hiding of Pedersen commitments and
+the rerandomization of the MAC code.
 Each step has a node of its own: the step from H0 to H1 is
 {uses "mucmz_anonymity_h0_h1"}[], the step from H1 to H2 is
 {uses "mucmz_anonymity_h1_h2"}[], the step from H2 to H3 is
@@ -1430,6 +1430,23 @@ steps through H4 and H5: H3 and the simulated world have the same output
 distribution. By the triangle inequality for the distinguishing advantage, the
 anonymity advantage is at most the sum of the bounds of the first three steps,
 and the last step adds nothing.
+:::
+
+:::theorem "mucmz_anonymity" (parent := "cmz_anonymity") (tags := "paper, O24 Thm 5.8") (effort := "large") (priority := "medium")
+*O24 Theorem 5.8.* If ZKP is a proof system for a relation `R ⊇ R_cmz`
+({uses "zk_arguments"}[]), then μCMZ ({uses "mucmz_construction"}[]) is
+anonymous in the sense of {uses "kvac_anonymity"}[] for `n = poly(λ)`
+attributes, with the anonymity advantage at most
+`Adv^zk_{ZKP_cmz.iu,A′} + Adv^zk_{ZKP_cmz.p,D′} + Adv^ksnd_{ZKP_cmz.is,A″}`.
+:::
+
+:::proof "mucmz_anonymity"
+The bound at each instance is {uses "mucmz_anonymity_instance"}[], under the
+condition of Remark 5.9 as hypotheses and for `R_cmz.is` exactly. The
+conclusion that μCMZ is anonymous needs, in addition, that the reductions
+`A′`, `D′` and `A″` run in polynomial time, so that the negligible advantages
+of the proof systems apply to them, and the bound over a family of instances
+indexed by `λ`.
 :::
 
 # Extractability (Section 5.5)
