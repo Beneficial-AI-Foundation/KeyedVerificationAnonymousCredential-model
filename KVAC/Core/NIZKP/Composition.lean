@@ -237,6 +237,20 @@ theorem merge_comm_of_disjoint {P Q : Region H} (h : P.Disjoint Q) (a b c : H.Ca
   · simp [merge, hP, h t hP]
   · simp [merge, hP]
 
+/-- A computation confined to `P`, on the table that is `loc` inside `P` and `glob` outside. -/
+theorem Confined.run_merge {P : Region H} {α : Type} {m : StateT H.Cache ProbComp α}
+    (hm : P.Confined m) (loc glob : H.Cache) :
+    m.run (P.merge loc glob) = (fun r => (r.1, P.merge r.2 glob)) <$> m.run loc := by
+  rw [hm (P.merge loc glob), hm loc, restrict_merge, map_bind]
+  simp only [merge_merge_right, merge_merge_left, map_pure]
+
+/-- A computation confined to `Q`, which is disjoint from `P`, does not see `loc`. -/
+theorem Confined.run_merge_of_disjoint {P Q : Region H} (h : P.Disjoint Q) {α : Type}
+    {m : StateT H.Cache ProbComp α} (hm : Q.Confined m) (loc glob : H.Cache) :
+    m.run (P.merge loc glob) = (fun r => (r.1, P.merge loc r.2)) <$> m.run glob := by
+  rw [hm (P.merge loc glob), hm glob, restrict_merge_of_disjoint h, map_bind]
+  simp only [merge_comm_of_disjoint h, map_pure]
+
 end Region
 
 /-- A trace extractor that reads the region only. -/
@@ -360,6 +374,178 @@ def KSNDSimAdversary.toKSND {H : HashSpec} {zkp : NIZKPSyntax (OracleComp (ZKRO 
     (simulateQ (simulationOracleImpl simOracle crs + regionROImpl H ds.simRegion)
       (A.run crs)).run' ∅
 
+section MergedTable
+
+variable {H : HashSpec}
+
+/-- A lifted computation leaves the outer table as it is: run from `glob` and merged at `P`,
+it is `p` with its table merged with `glob`. -/
+theorem map_merge_run_simulateQ_liftM (P : Region H) {α : Type} (p : ProbComp (α × H.Cache))
+    (glob : H.Cache) :
+    (fun r => (r.1.1, P.merge r.1.2 r.2)) <$> (simulateQ (zkROImpl H) (liftM p)).run glob =
+      (fun r => (r.1, P.merge r.2 glob)) <$> p := by
+  have h := runRO_liftM H glob p
+  rw [runRO] at h
+  rw [h, Functor.map_map]
+
+/-- A simulation-oracle query confined to `P` gives the same result on the table
+`P.merge loc glob` as `simulationOracleImpl`, which runs it on the local table `loc` and
+leaves the outer table `glob` as it is. -/
+theorem simulationOracleImpl_run_merge {zkp : NIZKPSyntax (OracleComp (ZKRO H))}
+    (simOracle : SimulationOracle H zkp)
+    {secParam : Nat} (crs : zkp.Crs secParam) (P : Region H) (q : simOracle.Query crs)
+    (hq : P.Confined (simOracle.impl crs q)) (loc glob : H.Cache) :
+    (simOracle.impl crs q).run (P.merge loc glob) =
+      (fun r => (r.1.1, P.merge r.1.2 r.2)) <$>
+        (simulateQ (zkROImpl H) ((simulationOracleImpl simOracle crs q).run loc)).run glob := by
+  rw [simulationOracleImpl, StateT.run_mk, map_merge_run_simulateQ_liftM, hq.run_merge loc glob]
+
+/-- The merge at the complement of `P` is the merge at `P` with its two tables swapped. -/
+theorem Region.merge_not (P : Region H) (a b : H.Cache) :
+    Region.merge (fun t => !P t) b a = P.merge a b := by
+  funext t
+  cases h : P t <;> simp [Region.merge, h]
+
+/-- A query inside the region reads and writes the local table. -/
+theorem roImpl_run_merge_of_mem (P : Region H) {t : H.Dom} (ht : P t = true)
+    (loc glob : H.Cache) :
+    (H.roImpl t).run (P.merge loc glob) =
+      (fun r => (r.1, P.merge r.2 glob)) <$> (H.roImpl t).run loc := by
+  have hr : (P.merge loc glob) t = loc t := by simp [Region.merge, ht]
+  cases hl : loc t with
+  | some u =>
+    rw [HashSpec.roImpl, QueryImpl.withCaching_run_some _ (hr.trans hl),
+      QueryImpl.withCaching_run_some _ hl, map_pure]
+  | none =>
+    rw [HashSpec.roImpl, QueryImpl.withCaching_run_none _ (hr.trans hl),
+      QueryImpl.withCaching_run_none _ hl, Functor.map_map]
+    congr 1
+    funext u
+    congr 1
+    funext t'
+    by_cases h : t' = t
+    · subst h
+      simp [Region.merge, ht]
+    · simp [Region.merge, h]
+
+/-- A query outside the region reads and writes the outer table. -/
+theorem roImpl_run_merge_of_not_mem (P : Region H) {t : H.Dom} (ht : P t = false)
+    (loc glob : H.Cache) :
+    (H.roImpl t).run (P.merge loc glob) =
+      (fun r => (r.1, P.merge loc r.2)) <$> (H.roImpl t).run glob := by
+  simpa only [Region.merge_not] using
+    roImpl_run_merge_of_mem (fun t => !P t) (t := t) (by simp [ht]) glob loc
+
+/-- A forwarded query leaves the local table as it is: merged at `P`, its result is the
+query answered from the outer table `glob`, with `loc` inside `P`. -/
+theorem map_merge_run_simulateQ_lift_query (P : Region H) (t : ℕ ⊕ H.Dom) (loc glob : H.Cache) :
+    (fun r => (r.1.1, P.merge r.1.2 r.2)) <$>
+        (simulateQ (zkROImpl H)
+          ((StateT.lift (query (spec := ZKRO H) t) :
+            StateT H.Cache (OracleComp (ZKRO H)) _).run loc)).run glob =
+      (fun r => (r.1, P.merge loc r.2)) <$> (zkROImpl H t).run glob := by
+  simp only [StateT.run_lift, simulateQ_bind, simulateQ_pure,
+    HasQuery.instOfMonadLift_query, simulateQ_query, OracleQuery.input_query,
+    OracleQuery.cont_query, id_map, StateT.run_bind, StateT.run_pure, map_bind, map_pure]
+  rw [map_eq_bind_pure_comp]
+  rfl
+
+/-- One query of `ZKRO H` on the table `P.merge loc glob` gives what `regionROImpl H P`
+gives: a point of `P` is answered from the local table `loc`, every other query from the
+outer table `glob`. It holds for every region `P`. -/
+theorem regionROImpl_run_merge (P : Region H) (t : ℕ ⊕ H.Dom) (loc glob : H.Cache) :
+    (zkROImpl H t).run (P.merge loc glob) =
+      (fun r => (r.1.1, P.merge r.1.2 r.2)) <$>
+        (simulateQ (zkROImpl H) ((regionROImpl H P t).run loc)).run glob := by
+  rcases t with i | t
+  · simp only [regionROImpl]
+    rw [map_merge_run_simulateQ_lift_query]
+    rfl
+  · by_cases ht : P t = true
+    · simp only [regionROImpl, if_pos ht, StateT.run_mk]
+      rw [map_merge_run_simulateQ_liftM]
+      exact roImpl_run_merge_of_mem P ht loc glob
+    · simp only [regionROImpl, if_neg ht]
+      rw [map_merge_run_simulateQ_lift_query]
+      exact roImpl_run_merge_of_not_mem P (by simpa using ht) loc glob
+
+end MergedTable
+
+/-- A computation confined to `Q`, run from the empty table, leaves a region `P` disjoint
+from `Q` empty: its result does not change when the empty table is merged into its final
+table at `P`. -/
+theorem Region.Confined.run_empty_of_disjoint {H : HashSpec} {P Q : Region H}
+    (h : P.Disjoint Q) {α : Type} {m : StateT H.Cache ProbComp α} (hm : Q.Confined m) :
+    m.run ∅ = (fun r => (r.1, P.merge ∅ r.2)) <$> m.run ∅ := by
+  have h0 : P.merge ∅ ∅ = (∅ : H.Cache) := by
+    funext t
+    simp only [Region.merge, ite_self]
+  have hr := Region.Confined.run_merge_of_disjoint h hm ∅ ∅
+  rw [h0] at hr
+  exact hr
+
+/-- A trace extractor that reads `Q` only does not see the local table of a region `P`
+disjoint from `Q`: on the table `P.merge loc glob` it is the extractor on `glob`. -/
+private theorem TraceExtractor.ConfinedTo.apply_merge_of_disjoint {H : HashSpec}
+    {zkp : NIZKPSyntax (OracleComp (ZKRO H))} {e : TraceExtractor H zkp} {P Q : Region H}
+    (h : P.Disjoint Q) (he : e.ConfinedTo Q) {secParam : Nat} (crs : zkp.Crs secParam)
+    (x : zkp.Stmt crs) (π : zkp.Proof crs) (loc glob : H.Cache) :
+    e crs x π (P.merge loc glob) = e crs x π glob := by
+  rw [he crs x π (P.merge loc glob), Region.restrict_merge_of_disjoint h loc glob]
+  exact (he crs x π glob).symm
+
+/-- Suppose that every query of the simulation oracle at `crs` is confined to `P`. Then a
+computation with the simulation oracle and `ZKRO H`, run on the shared table
+`P.merge loc glob` under the handlers of `ksndSimGame`, gives the same result as its run
+under the two handlers of `KSNDSimAdversary.toKSND` from the local table `loc`, simulated by
+`zkROImpl H` from the outer table `glob`. -/
+private theorem simulateQ_ksndSimSpec_run_merge {H : HashSpec}
+    {zkp : NIZKPSyntax (OracleComp (ZKRO H))} (simOracle : SimulationOracle H zkp)
+    {secParam : Nat} (crs : zkp.Crs secParam) (P : Region H)
+    (hsim : ∀ q, P.Confined (simOracle.impl crs q)) {α : Type}
+    (oa : OracleComp (KSNDSimSpec H zkp simOracle crs) α) (loc glob : H.Cache) :
+    (simulateQ (simOracle.impl crs + zkROImpl H) oa).run (P.merge loc glob) =
+      (fun r => (r.1.1, P.merge r.1.2 r.2)) <$>
+        (simulateQ (zkROImpl H)
+          ((simulateQ (simulationOracleImpl simOracle crs + regionROImpl H P) oa).run
+            loc)).run glob := by
+  refine simulateQ_split_eq P _ _ _ ?_ oa loc glob
+  rintro (q | t) loc glob
+  · exact simulationOracleImpl_run_merge simOracle crs P q (hsim q) loc glob
+  · exact regionROImpl_run_merge P t loc glob
+
+/-- Under domain separation, `ksndSimGame` is the same program as `ksndGame`, the
+knowledge-soundness game, played by the reduction `A.toKSND ds` with the extractor
+`e.toKSND`. -/
+theorem ksndSimGame_eq_ksndGame_of_domainSeparated (H : HashSpec)
+    (zkp : NIZKPSyntax (OracleComp (ZKRO H))) (simOracle : SimulationOracle H zkp)
+    (e : TraceExtractor H zkp) (ds : DomainSeparated H zkp simOracle e)
+    (A : KSNDSimAdversary H zkp simOracle) (dec : zkp.DecidableRelation) (secParam : Nat) :
+    ksndSimGame H zkp simOracle e A dec secParam =
+      ksndGame H zkp e.toKSND (A.toKSND ds) dec secParam := by
+  have hsetup :=
+    Region.Confined.run_empty_of_disjoint ds.disjoint (ds.setup_confined secParam)
+  rw [ksndSimGame, ksndGame]
+  conv_lhs => rw [hsetup]
+  rw [bind_map_left]
+  refine bind_congr fun p => ?_
+  rcases p with ⟨crs, c0⟩
+  dsimp only
+  have hrun : (A.toKSND ds).run crs =
+      (simulateQ (simulationOracleImpl simOracle crs + regionROImpl H ds.simRegion)
+        (A.run crs)).run' ∅ := rfl
+  rw [simulateQ_ksndSimSpec_run_merge simOracle crs ds.simRegion
+      (fun q => ds.sim_confined crs q) (A.run crs) ∅ c0, bind_map_left,
+    hrun, StateT.run'_eq, simulateQ_map, StateT.run_map, bind_map_left]
+  refine bind_congr fun r => ?_
+  rcases r with ⟨⟨⟨x, π⟩, cl⟩, cg⟩
+  dsimp only [TraceExtractor.toKSND]
+  rw [TraceExtractor.ConfinedTo.apply_merge_of_disjoint ds.disjoint ds.ext_confined
+      crs x π cl cg,
+    Region.Confined.run_merge_of_disjoint ds.disjoint (ds.verify_confined crs x π) cl cg]
+  refine bind_congr fun w => ?_
+  rw [bind_map_left]
+
 /-- **Remark 5.9.** Under domain separation, knowledge soundness suffices.
 The advantage in `ksndSimGame` is bounded by the printed `Adv^ksnd` of the
 reduction `A.toKSND ds`.
@@ -377,7 +563,8 @@ theorem ksndSimAdv_le_ksndAdv_of_domainSeparated (H : HashSpec)
     (A : KSNDSimAdversary H zkp simOracle) (dec : zkp.DecidableRelation) (secParam : Nat) :
     KSNDSimAdv H zkp simOracle e A dec secParam ≤
       KSNDAdv H zkp e.toKSND (A.toKSND ds) dec secParam := by
-  sorry
+  exact le_of_eq (congrArg (fun g => Pr[= true | g])
+    (ksndSimGame_eq_ksndGame_of_domainSeparated H zkp simOracle e ds A dec secParam))
 
 /-! ## Zero knowledge with a simulation oracle -/
 
