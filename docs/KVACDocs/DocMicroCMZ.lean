@@ -19,6 +19,7 @@ import KVAC.Schemes.MicroCMZ.Anonymity.HybridIu
 import KVAC.Schemes.MicroCMZ.Anonymity.HybridP
 import KVAC.Schemes.MicroCMZ.Anonymity.HybridIs
 import KVAC.Schemes.MicroCMZ.Anonymity.Algebra
+import KVAC.Schemes.MicroCMZ.Anonymity.Present
 import KVAC.Schemes.MicroCMZ.Extractability
 
 import KVAC.Schemes.MicroCMZ.AGMPolynomial
@@ -101,6 +102,9 @@ Files delivered under `KVAC/Schemes/MicroCMZ/`:
 - `Anonymity/Algebra.lean` — Section 5.4, the facts about scalars and group
   elements on which hybrids H4 and H5 of the proof of Theorem 5.8 rest, and one
   fact about distributions.
+- `Anonymity/Present.lean` — Section 5.4, one presentation of hybrid H3 against
+  one presentation of the simulator of Theorem 5.8, and the lift of that
+  comparison to every run of the distinguisher.
 - `Extractability.lean` — Section 5.5, the proof systems at the sampled crs, the
   candidate `Z` and the single-user extraction adversary.
 
@@ -1275,6 +1279,56 @@ two facts. For the third, the relation gives `U' = u•G`, `X₀ = x₀'•H` an
 equation follows by module algebra over `G`. The fourth is a translation after
 the bijection `s ↦ s•G`. The fact about distributions is the VCV-io fact that
 the image of a uniform sample under a bijection is uniform.
+:::
+
+:::theorem "mucmz_anonymity_presentation" (lean := "KVAC.Schemes.MicroCMZ.anonDistImpl, KVAC.Schemes.MicroCMZ.present_evalDist_congr, KVAC.Schemes.MicroCMZ.present_evalDist_congr_none, KVAC.Schemes.MicroCMZ.present_dist_eq, KVAC.Schemes.MicroCMZ.present_lift_eq") (parent := "cmz_anonymity") (tags := "milestone")
+One presentation in the last hybrids of the proof of Theorem 5.8 (O24 §5.4,
+p. 41), honest against simulated, for the credential
+{uses "mucmz_construction"}[], and its lift to the distinguisher. Let `G ≠ 0`
+be the generator and `H ≠ 0` the crs, and let the key `(x₀, xᵣ, x)` have the
+public parameters `X₀ = x₀•H`, `Xᵣ = xᵣ•G` and `Xᵢ = xᵢ•G`. Let `(U, V)` be a
+credential with `U ≠ 0` and `V = (x₀ + xᵣ + Σᵢ xᵢmᵢ)•U`, that is, a valid MAC
+code on `m`. Then two presentations have the same distribution over the pair
+of the presentation and the next random-oracle table, from every table, at
+every predicate `φ'` and for every `C'`. The first is the presentation of
+hybrid H3 ({uses "mucmz_anonymity_hybrids"}[]) on the credential `(U, V)`. The
+second is `Sim.P` of {uses "mucmz_anonymity_simulator"}[] on the state
+`(pp, C', x₀)`. The predicate `φ'` need not hold of `m`.
+
+The equality lifts to the distinguisher of {uses "kvac_anonymity"}[], which
+runs under the `Present` oracle and the random oracle. From every table, the
+distinguisher has the same output distribution with the first presentation and
+the stored credential `(U, V)` as with the second presentation and the stored
+state `(pp, C', x₀)`. The lift holds for every credential system. Suppose that
+two presentation procedures have the same distribution over the presentation
+and the next table at two stored states, from every table and at every
+predicate that `m` satisfies. Then every distinguisher has the same output
+distribution under the two procedures, run from these stored states. When
+neither side stores a state, the `Present` oracle answers `none` on both
+sides, and every distinguisher has the same output distribution, for all
+presentation procedures.
+:::
+
+:::proof "mucmz_anonymity_presentation"
+Write `U = u•G` with `u ≠ 0`, by {uses "mucmz_anonymity_algebra"}[]. The
+presentation of H3 samples `r ≠ 0`, `r'` and `r⃗`. It sets `U' = r•U`,
+`C_V = r•V + r'•H`, `Cᵢ = mᵢ•U' + rᵢ•G` and `Z = Σᵢ rᵢ•Xᵢ − r'•H`. The simulator
+samples `u' ≠ 0`, `C_V` and `γ`. It sets `U' = u'•G`, `Cᵢ = γᵢ•G` and
+`Z = x₀•U' + u'•Xᵣ + Σᵢ γᵢ•Xᵢ − C_V`. Both then run the simulator of
+`ZKP_cmz.p` on the statement `(U', X, C, Z, φ')` from the same table. Three
+changes of variables, one sample at a time, send the coins of the first to
+those of the second: `u' = r·u`, a bijection of the nonzero scalars;
+`C_V = r•V + r'•H`, a bijection from the scalars to the group in `r'`, since
+`H ≠ 0`; and `γᵢ = mᵢ·u' + rᵢ`, a shift. Under them the two values of `Z` are
+equal, by the MAC equation and the equations `Xᵣ = xᵣ•G` and `Xᵢ = xᵢ•G`.
+
+For the lift, a query to the two oracles leaves the stored state as it was
+({uses "mucmz_anonymity_h0_h1"}[]), so the stored state can be removed from
+the state of the handlers. On every query from every table, the two handlers
+then have the same distribution over the answer and the next table. For a
+`Present` query this is the equality above, or both answer `none`. For a
+random-oracle query both run the same random oracle. A VCV-io fact then gives
+the equality for every run of the distinguisher.
 :::
 
 :::theorem "mucmz_anonymity" (lean := "KVAC.Schemes.MicroCMZ.μCMZ_anonymity") (parent := "cmz_anonymity") (tags := "paper, O24 Thm 5.8")
