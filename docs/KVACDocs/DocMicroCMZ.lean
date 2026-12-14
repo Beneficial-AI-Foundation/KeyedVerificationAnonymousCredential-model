@@ -16,6 +16,7 @@ import KVAC.Schemes.MicroCMZ.Anonymity.Reductions
 import KVAC.Schemes.MicroCMZ.Anonymity.Statements
 import KVAC.Schemes.MicroCMZ.Anonymity.Hybrids
 import KVAC.Schemes.MicroCMZ.Anonymity.HybridIu
+import KVAC.Schemes.MicroCMZ.Anonymity.HybridP
 import KVAC.Schemes.MicroCMZ.Extractability
 
 import KVAC.Schemes.MicroCMZ.AGMPolynomial
@@ -83,6 +84,10 @@ Files delivered under `KVAC/Schemes/MicroCMZ/`:
 - `Anonymity/HybridIu.lean` — Section 5.4, the step from H0 to H1 of the proof
   of Theorem 5.8: the two worlds of the zero-knowledge game of `ZKP_cmz.iu`,
   played by the first reduction, are H0 and H1.
+- `Anonymity/HybridP.lean` — Section 5.4, the step from H1 to H2 of the proof
+  of Theorem 5.8: the two worlds of the zero-knowledge game of `ZKP_cmz.p` with
+  the simulation oracle of `ZKP_cmz.iu`, played by the adversary of hybrid H2,
+  are H1 and H2.
 - `Extractability.lean` — Section 5.5, the proof systems at the sampled crs, the
   candidate `Z` and the single-user extraction adversary.
 
@@ -1132,6 +1137,49 @@ those handlers leaves the stored credential as it was, so the stored
 credential can be removed from the state. The two handlers then give the same
 result on every query, and so on every run of the distinguisher. The equality
 of the advantages follows from the two equalities of programs.
+:::
+
+:::theorem "mucmz_anonymity_h1_h2" (lean := "KVAC.Schemes.MicroCMZ.anonPRedSimPresentImpl_run_real, KVAC.Schemes.MicroCMZ.anonPRedSimPresentImpl_run_sim, KVAC.Schemes.MicroCMZ.simulateQ_anonPRedSimPresentImpl_run', KVAC.Schemes.MicroCMZ.zkSimRun_real_anonPRedSim, KVAC.Schemes.MicroCMZ.zkSimRun_sim_anonPRedSim, KVAC.Schemes.MicroCMZ.advantage_H1_H2") (parent := "cmz_anonymity") (tags := "milestone")
+The step from H1 to H2 of the proof of Theorem 5.8 (O24 §5.4, p. 41). Fix a
+crs `H`, keys `sk` and `pp`, an issuer, a distinguisher, an attribute vector
+`m`, a predicate `φ` and a simulator of `ZKP_cmz.iu`. Let the adversary of
+hybrid H2 of {uses "mucmz_anonymity_reductions"}[] play the zero-knowledge
+game of {uses "zk_simulation_oracle"}[] for `ZKP_cmz.p`, with the simulation
+oracle of {uses "mucmz_domain_separation"}[]. Then the real world of that
+game is the hybrid H1 of {uses "mucmz_anonymity_hybrids"}[], and its simulated
+world, with any simulator of `ZKP_cmz.p`, is the hybrid H2 with that
+simulator. Both are equalities of programs and take no hypothesis; the
+predicate `φ` need not hold of `m`. Suppose further that the simulator of
+`ZKP_cmz.iu` is confined to one region of the random-oracle domain, and
+`ZKP_cmz.p` with its simulator to a disjoint one, the hypotheses of the
+record `dsP`. Then the distinguishing advantage between H1 and H2 equals the
+zero-knowledge advantage against `ZKP_cmz.p` of `D′`, the adversary of
+hybrid H2 made into an adversary of the zero-knowledge game with `dsP`.
+:::
+
+:::proof "mucmz_anonymity_h1_h2"
+The setup of `ZKP_cmz.p` returns `H` and makes no random-oracle query, so the
+game runs the adversary at the crs `H` from the empty table, on one table that
+the `Prove` oracle, the simulation oracle and the random oracle share. The two
+sides of each equality then run the same issuance steps in the same order.
+The adversary takes `π_iu` from the simulation oracle, which runs the
+simulator of `ZKP_cmz.iu` on that table, as the first move of H1 and H2 does.
+After issuance the distinguisher runs. In the game it runs under two handler
+layers: the `Present` oracle of the adversary with the forwarded random
+oracle, and below them the handlers of the game. In H1 and H2 it runs under
+the handlers of the anonymity game. On a `Present` query with a stored
+credential and a predicate that holds of `m`, the adversary sends the
+statement and the witness of the presentation to the `Prove` oracle, and by
+{uses "mucmz_relation_guards"}[] the pair is in `R_cmz.p`. So the oracle
+answers with the prover's proof in the real world and with the simulator's
+in the simulated world, as the presentations of H1 and H2 do. A query to the
+handlers of the anonymity game leaves the stored credential as it was
+({uses "mucmz_anonymity_h0_h1"}[]), so it can be removed from the state, and
+the two handlers give the same result on every query, and so on every run of
+the distinguisher. By the two equalities of programs, the distinguishing
+advantage between H1 and H2 is the zero-knowledge advantage with the
+simulation oracle, and {uses "zk_simulation_oracle"}[] equates it with the
+zero-knowledge advantage of `D′`.
 :::
 
 :::definition "mucmz_anonymity_simulator" (lean := "KVAC.Schemes.MicroCMZ.μCMZSimState, KVAC.Schemes.MicroCMZ.μCMZAnonSimulator") (parent := "cmz_anonymity") (tags := "milestone")
