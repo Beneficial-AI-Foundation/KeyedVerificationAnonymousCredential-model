@@ -14,6 +14,7 @@ import KVAC.Schemes.MicroCMZ.CredentialGames
 import KVAC.Schemes.MicroCMZ.Anonymity
 import KVAC.Schemes.MicroCMZ.Anonymity.Reductions
 import KVAC.Schemes.MicroCMZ.Anonymity.Statements
+import KVAC.Schemes.MicroCMZ.Anonymity.Hybrids
 import KVAC.Schemes.MicroCMZ.Extractability
 
 import KVAC.Schemes.MicroCMZ.AGMPolynomial
@@ -75,6 +76,9 @@ Files delivered under `KVAC/Schemes/MicroCMZ/`:
   Theorem 5.8, the simulation oracle of hybrid H2 and the domain-separation
   records of hybrids H2 and H3.
 - `Anonymity/Statements.lean` — Section 5.4, the Theorem 5.8 statement.
+- `Anonymity/Hybrids.lean` — Section 5.4, the hybrids H1, H2 and H3 of the proof
+  of Theorem 5.8, and two lemmas: the statements that the user proves at
+  issuance and at a presentation satisfy their relations.
 - `Extractability.lean` — Section 5.5, the proof systems at the sampled crs, the
   candidate `Z` and the single-user extraction adversary.
 
@@ -1052,6 +1056,43 @@ with the simulation oracle {uses "mucmz_remark_59_oracle"}[]. It takes `π_iu`
 from that oracle and outputs the statement and the proof `π_is` of the issuer's
 answer, or the statement `(0, 0, 0, 0)` and a fixed proof when the issuer gives
 no answer, and `KSNDSimAdversary.toKSND` with the record `dsIs` makes it `A″`.
+:::
+
+:::definition "mucmz_anonymity_hybrids" (lean := "KVAC.Schemes.MicroCMZ.h1Usr₁, KVAC.Schemes.MicroCMZ.realUsr₂, KVAC.Schemes.MicroCMZ.realPres, KVAC.Schemes.MicroCMZ.h2Pres, KVAC.Schemes.MicroCMZ.h3Usr₂, KVAC.Schemes.MicroCMZ.hybridH1, KVAC.Schemes.MicroCMZ.hybridH2, KVAC.Schemes.MicroCMZ.hybridH3") (parent := "cmz_anonymity") (tags := "milestone")
+The hybrids H1, H2 and H3 of the proof of Theorem 5.8 (O24 §5.4, p. 41). Each
+is one run of the anonymity game of {uses "kvac_anonymity"}[] for the
+credential {uses "mucmz_construction"}[], at the crs `H` of the statement and
+from the empty random-oracle table, with the user's two issuance moves and the
+presentation as arguments. The real game H0 takes the honest ones, run against
+the random oracle; `realUsr₂` and `realPres` name its second move and its
+presentation. H1 takes a first move in which the simulator of `ZKP_cmz.iu`
+({uses "mucmz_simulators_extractor"}[]) makes `π_iu` on the statement
+`(C', X, φ)`. H2 takes, in addition, a presentation in which the simulator of
+`ZKP_cmz.p` makes `π_p` on the statement `(U', X, C, Z, φ')`. H3 takes, in
+addition, a second move that checks `U' ≠ 0` and verifies `π_is` as the honest
+one does, then runs the extractor of `ZKP_cmz.is` on the random-oracle table
+saved before the verification. The user keeps the credential only when the
+extractor returns a witness of {uses "ris_relation"}[].
+:::
+
+:::theorem "mucmz_relation_guards" (lean := "KVAC.Schemes.MicroCMZ.rpRel_present, KVAC.Schemes.MicroCMZ.riuRel_issue") (parent := "cmz_anonymity") (tags := "milestone")
+The statement and the witness of each of the user's two proofs in
+{bpref "mucmz_construction"}[] satisfy the relation of that proof. At
+issuance, let `C' = Σᵢ mᵢ•Xᵢ + s•G` and let `φ` hold of `m`. Then the statement
+`(C', X, φ)` and the witness `(m, s)` satisfy {uses "riu_relation"}[]. At a
+presentation, let `(U, V)` be any credential, a valid MAC code or not, let
+`(r, r', r⃗)` be the coins, and let `φ'` hold of `m`. With `U' = r•U`,
+`Cᵢ = mᵢ•U' + rᵢ•G` and `Z = Σᵢ rᵢ•Xᵢ − r'•H`, the statement
+`(U', X, C, Z, φ')` and the witness `(r', r⃗, m)` satisfy
+{uses "rp_relation"}[]. The `Prove` oracle of {bpref "zk_game"}[] answers
+behind the guard `(x, w) ∈ R`, and these are the pairs that the reductions of
+{bpref "mucmz_anonymity_reductions"}[] send to it.
+:::
+
+:::proof "mucmz_relation_guards"
+Each relation is a conjunction of group equations and the predicate. The
+equations hold by the definition of the elements, and the predicate holds by
+hypothesis.
 :::
 
 :::definition "mucmz_anonymity_simulator" (lean := "KVAC.Schemes.MicroCMZ.μCMZSimState, KVAC.Schemes.MicroCMZ.μCMZAnonSimulator") (parent := "cmz_anonymity") (tags := "milestone")
