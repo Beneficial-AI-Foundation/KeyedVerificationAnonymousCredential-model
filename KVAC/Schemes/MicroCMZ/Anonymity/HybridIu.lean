@@ -106,8 +106,9 @@ theorem handler_snd_invariant (kvac : KVACSyntax (OracleComp (ZKRO HS))) {secPar
     obtain ⟨p, -, hp⟩ := (mem_support_bind_iff _ _ x).1 hx
     rw [(mem_support_pure_iff x _).1 hp]
 
-/-- One `Present` query of `A′`. Run `anonIuRedPresentImpl` on `.present φ'` from the table
-`c`, under the handlers `proveImpl + zkROImpl HS` of the zero-knowledge game of `ZKP_cmz.iu`
+/-- One `Present` query of `A′`, the reduction of the proof of Theorem 5.8 (§5.4, p. 41)
+against zero knowledge of `ZKP_cmz.iu`. Run `anonIuRedPresentImpl` on `.present φ'` from the
+table `c`, under the handlers `proveImpl + zkROImpl HS` of the zero-knowledge game of `ZKP_cmz.iu`
 at the crs `H`. The result is the `Present` oracle `anonPresentImpl` of the anonymity game
 with the honest presentation `realPres`, run from the state `(c, s?)`, with the stored state
 removed from its result. The two sides are the same program, for every `Prove` handler
@@ -143,7 +144,8 @@ theorem anonIuRedPresentImpl_run {secParam n : ℕ} (H : G)
     rfl
   · simp only [if_neg hφ, simulateQ_pure, StateT.run_pure, map_pure]
 
-/-- Every distinguisher under the handler of `A′`. Run `oa` under the `Present` oracle
+/-- Every distinguisher under the handler of `A′`, the reduction of the proof of Theorem 5.8
+(§5.4, p. 41) against zero knowledge of `ZKP_cmz.iu`. Run `oa` under the `Present` oracle
 `anonIuRedPresentImpl` at the stored state `s?` and the forwarded random oracle, and that
 under `proveImpl + zkROImpl HS`, from the table `c`. The result is `oa` run under the
 handlers of `anonGameRun` with `realPres`, from the state `(c, s?)`. The two sides are the
@@ -188,7 +190,8 @@ theorem simulateQ_anonIuRedPresentImpl_run' {secParam n : ℕ} (H : G)
     simp only [map_pure]
     exact (bind_pure _).symm
 
-/-- Hybrid H0 as one run of `anonGameRun`. At the crs `H` and from the empty table, the real
+/-- Hybrid H0 of the proof of Theorem 5.8 (§5.4, p. 40), the real anonymity game, as one run
+of `anonGameRun`. At the crs `H` and from the empty table, the real
 anonymity game `anonGameReal` of μCMZ is `anonGameRun` with the first move `credIssueUsr₁`,
 run against the random oracle with `zkROImpl`, the second move `realUsr₂` and the presentation
 `realPres`. The two sides are the same program by definition. -/
@@ -353,8 +356,9 @@ theorem advantage_H0_H1 (simIu : ∀ n, RiuSimulator HS (πiu n)) {secParam n : 
     zkGameSim_anonIuRed HS gen πiu πis πp simIu H sk pp m φ hφ issuer D]
 
 /-- The setup of `ZKP_cmz.iu`, run against the random oracle from the empty table, returns
-the crs `H` and the empty table. So `zkRun` plays `A′` at the crs `H` of the anonymity
-game. -/
+the crs `H` and the empty table. So `zkRun` plays `A′`, the reduction of the proof of
+Theorem 5.8 (§5.4, p. 41) against zero knowledge of `ZKP_cmz.iu`, at the crs `H` of the
+anonymity game. -/
 example {secParam n : ℕ} (H : G) :
     (simulateQ (zkROImpl HS) ((riuNIZKP HS gen H (πiu n)).setup secParam)).run ∅ =
       (pure (H, ∅) : ProbComp ((riuNIZKP HS gen H (πiu n)).Crs secParam × HS.Cache)) :=

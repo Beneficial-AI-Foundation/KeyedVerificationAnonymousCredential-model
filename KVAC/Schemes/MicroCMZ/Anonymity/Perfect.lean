@@ -10,10 +10,10 @@ import KVAC.Schemes.MicroCMZ.Anonymity.Present
 
 The proof of Theorem 5.8 (O24 §5.4, pp. 41 to 42) ends with the hybrids H4 and H5, and then
 says that the last hybrid is the simulated interaction. H4 and H5 replace the commitment `C'`
-and the presentation elements by uniform ones, at no cost. This file holds these last steps
-for μCMZ as one equality of distributions, between hybrid H3 and the simulated world of the
-anonymity game with `μCMZAnonSimulator`. It defines no program for H4 or for H5: it compares
-H3 with the simulated world directly.
+and the presentation elements by uniform ones, with equal output distributions. This file
+holds these last steps for μCMZ as one equality of distributions, between hybrid H3 and the
+simulated world of the anonymity game with `μCMZAnonSimulator`. It defines no program for H4
+or for H5: it compares H3 with the simulated world directly.
 
 - `hybridH3_eq_anonGameSim`. Let `gen ≠ 0` and `H ≠ 0`, and let `(sk, pp)` be in the support
   of `keygen H gen`. Then `hybridH3` and `anonGameSim` with `μCMZAnonSimulator`, both from the
@@ -49,11 +49,11 @@ Fix `s` and a result of `pfx` at the commitment of `s`. When the result holds no
 applies. When it holds `(U', V', w)`, `kH3` samples `r` with `uniformUnits` and stores the
 credential `(r • U', r • (V' - s • U'))`, and `kSim` stores `(pp, C', x₀')`, where `x₀'` is
 the first component of `w`. Every such result of `pfx` has `U' ≠ 0`, and `w` is a witness of
-`R_cmz.is` (`ne_zero_and_risRel_of_mem_support_pfx`). So `x₀'` is the key's `x₀` by `x0_pin`,
-and `V' - s • U' = (x₀ + xᵣ + Σᵢ xᵢ * mᵢ) • U'` by `extract_unblind_eq`. For every `r ≠ 0`
-the stored credential is then a valid MAC code on `m` with `r • U' ≠ 0`, and
-`present_lift_eq` gives the two runs of the distinguisher the same output distribution
-(`evalDist_kH3_eq_kSim`).
+`R_cmz.is` (`ne_zero_and_risRel_of_mem_support_pfx`). So `x₀'` is the key's `x₀` by
+`smul_left_injective`, and `V' - s • U' = (x₀ + xᵣ + Σᵢ xᵢ * mᵢ) • U'` by
+`extract_unblind_eq`. For every `r ≠ 0` the stored credential is then a valid MAC code on `m`
+with `r • U' ≠ 0`, and `present_lift_eq` gives the two runs of the distinguisher the same
+output distribution (`evalDist_kH3_eq_kSim`).
 
 `present_lift_eq` takes the hypothesis `U ≠ 0`. So the two continuations are compared only
 at the results that `pfx` can return, with `evalDist_bind_congr_of_support`, and only at the
@@ -115,7 +115,7 @@ variable (πiu : ∀ n, RiuProofSystem HS G F n) (πis : RisProofSystem HS G F)
   (πp : ∀ n, RpProofSystem HS G F n)
 
 /-- The issuance that hybrid H3 and the simulated world share once the commitment `C'` is
-fixed (O24 §5.4, p. 41). It starts from the table `c₁` and the state `pre` that the issuer's
+fixed (§5.4, p. 41). It starts from the table `c₁` and the state `pre` that the issuer's
 preparation leaves. The simulator `simIu n` makes `π_iu` for `(C', X, φ)` at the crs `H`. The
 issuer responds to the request `(C', π_iu)`; let `c₃` be the table after its answer. Then
 come the user's checks, those of `h3Usr₂` and of `simI₂` of `μCMZAnonSimulator`. When the
@@ -123,7 +123,7 @@ issuer gives no answer, or its answer `(U', V', π_is)` has `U' = 0`, the result
 and `none`. Otherwise the verifier runs on `π_is` and `(X₀, C' + Xᵣ, U', V')` from `c₃` and
 leaves the table `c₄`, and on acceptance `extIs` runs on `c₃`. The result holds `c₄` and
 `some (U', V', w)` when the verifier accepts and `extIs` returns a witness `w` of `R_cmz.is`
-(O24 Eq. 10, `risRel`), and `c₄` and `none` otherwise. The first component of every result is
+(Eq. 10, `risRel`), and `c₄` and `none` otherwise. The first component of every result is
 the issuer's state `st_A`. -/
 private noncomputable def pfx (simIu : ∀ n, RiuSimulator HS (πiu n))
     (extIs : RisExtractor HS πis) {secParam n : ℕ} (H : G) (pp : Params G n) (φ : Policy F n)
@@ -174,7 +174,8 @@ private noncomputable def kSim (simIu : ∀ n, RiuSimulator HS (πiu n))
           | none => none
           | some (_, _, w) => some (pp, C', w.1))
 
-/-- The rest of hybrid H3 after `pfx` at the commitment of `s`. When the result holds
+/-- The rest of hybrid H3 of the proof of Theorem 5.8 (§5.4, p. 41), where the user also runs
+the extractor on `π_is`, after `pfx` at the commitment of `s`. When the result holds
 `(U', V', w)`, the user samples `r` with `uniformUnits` and stores the credential
 `(r • U', r • (V' - s • U'))`, as `h3Usr₂` does; the witness `w` is not used. Otherwise no
 credential is stored. Then the distinguisher `D` runs under the handler `anonDistImpl` with
@@ -195,7 +196,8 @@ private noncomputable def kH3 (simP : ∀ n, RpSimulator HS (πp n)) {secParam n
           (secParam := secParam) (n := n) H m (h2Pres HS gen πp simP H pp m))
       (D.run (secParam := secParam) (n := n) H stA)).run' (c, some (r • U', r • (V' - s • U')))
 
-/-- Hybrid H3 over the common issuance. `hybridH3` has the distribution of this program: the
+/-- Hybrid H3 of the proof of Theorem 5.8 (§5.4, p. 41), where the user also runs the
+extractor on `π_is`, over the common issuance. `hybridH3` has the distribution of this program: the
 issuer's preparation, the draw of `s`, then `pfx` at the commitment
 `credIssueCommit gen pp m s`, and then `kH3`. -/
 private theorem evalDist_hybridH3_pfx (simIu : ∀ n, RiuSimulator HS (πiu n))
@@ -300,7 +302,7 @@ private theorem evalDist_anonGameSim_pfx (simIu : ∀ n, RiuSimulator HS (πiu n
             rfl
 
 /-- Every result of `pfx` at the commitment `C'` that holds `(U', V', w)` has `U' ≠ 0`, and
-`w` is a witness of `R_cmz.is` (O24 Eq. 10, `risRel`) for the statement
+`w` is a witness of `R_cmz.is` (Eq. 10, `risRel`) for the statement
 `(X₀, C' + Xᵣ, U', V')` at the crs `H`. -/
 private theorem ne_zero_and_risRel_of_mem_support_pfx (simIu : ∀ n, RiuSimulator HS (πiu n))
     (extIs : RisExtractor HS πis) {secParam n : ℕ} (H : G) (pp : Params G n) (φ : Policy F n)
@@ -367,7 +369,7 @@ private theorem evalDist_kH3_eq_kSim (simIu : ∀ n, RiuSimulator HS (πiu n))
       (secParam := secParam) H pp φ issuer c₁ pre (credIssueCommit gen pp m s) stA c U' V' w hx
     have hpp := (mem_support_keygen H gen sk.1 sk.2.1 sk.2.2 pp).mp hkeys
     have hw : w.1 = sk.1 :=
-      (x0_pin H hH sk.1 w.1
+      (smul_left_injective F hH
         ((congrArg Prod.fst hpp).symm.trans (of_decide_eq_true hrel).2.1)).symm
     have hV : ∀ r : F, r • (V' - s • U') = (sk.1 + sk.2.1 + ∑ i, sk.2.2 i * m i) • (r • U') :=
       fun r => by

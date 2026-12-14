@@ -8,16 +8,16 @@ import KVAC.Schemes.MicroCMZ.Anonymity.Algebra
 import KVAC.Schemes.MicroCMZ.OneMoreUnforgeability.TwoDLReduction
 
 /-!
-# One presentation of Theorem 5.8, honest against simulated
+# One presentation in the proof of Theorem 5.8, by the user and by the simulator
 
 The proof of Theorem 5.8 (O24 §5.4, p. 41) ends with the hybrids H4 and H5. They replace the
-commitment `C'` and the presentation elements by uniform ones, at no cost. This file holds
-the presentation part of that step for μCMZ. After issuance the distinguisher queries the
-`Present` oracle. In hybrid H3 the oracle answers with the presentation `h2Pres` on the
-stored credential `(U, V)`. In the simulated game it answers with the presentation `simP` of
-`μCMZAnonSimulator` on the stored state `(pp, C', x₀)`. The file compares the two when
-`(U, V)` is a valid MAC code with `U ≠ 0` and `x₀` is the key's: first on one presentation,
-then on every run of the distinguisher.
+commitment `C'` and the presentation elements by uniform ones, with equal output
+distributions. This file holds the presentation part of that step for μCMZ. After
+issuance the distinguisher queries the `Present` oracle. In hybrid H3 the oracle answers
+with the presentation `h2Pres` on the stored credential `(U, V)`. In the simulated game it
+answers with the presentation `simP` of `μCMZAnonSimulator` on the stored state
+`(pp, C', x₀)`. The file compares the two when `(U, V)` is a valid MAC code with `U ≠ 0` and
+`x₀` is the key's: first on one presentation, then on every run of the distinguisher.
 
 - `anonDistImpl`. The handler of the distinguisher's two oracles in `anonGameRun`: the
   `Present` oracle `anonPresentImpl` and the random oracle `anonROImpl`.
@@ -183,8 +183,8 @@ theorem present_evalDist_congr_none (kvac : KVACSyntax (OracleComp (ZKRO HS)))
     simp only [map_bind, map_pure]
     rfl
 
-/-- **One presentation, honest against simulated** (O24 §5.4, H4 → H5, p. 41). Let
-`gen ≠ 0` and `H ≠ 0`. Let `(sk, pp)` be in the support of `keygen H gen`, with
+/-- **One presentation, by the user and by the simulator** (O24 §5.4,
+H4 → H5, p. 41). Let `gen ≠ 0` and `H ≠ 0`. Let `(sk, pp)` be in the support of `keygen H gen`, with
 `sk = (x₀, xᵣ, x)`. Let `(U, V)` be a credential with `U ≠ 0` and
 `V = (x₀ + xᵣ + Σᵢ xᵢmᵢ)•U`, that is, a valid MAC code on `m`. Then, from every table `c`, at
 every policy `φ'` and for every `C'`, the presentation `h2Pres` at `(U, V)` and the

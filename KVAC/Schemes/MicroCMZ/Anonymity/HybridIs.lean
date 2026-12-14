@@ -119,10 +119,12 @@ private abbrev MxOut (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πi
   issuer.StA (secParam := secParam) (n := n) H × HS.Cache ×
     Option (F × RisStmt G × Option (RisWitness F))
 
-/-- The issuance of hybrids H2 and H3 up to the issuer's answer, from the empty random-oracle
-table. These are the first three steps of `anonIssuance` with the user's first move `h1Usr₁`:
-the issuer prepares, the user sends `(C', π_iu)`, and the issuer answers. The result is the
-user state `(s, C', pp)`, the answer, the issuer's state `st_A` and the table. -/
+/-- The issuance of hybrids H2 and H3 of the proof of Theorem 5.8 (§5.4, p. 41) up to the
+issuer's answer, from the empty random-oracle table. In both, the simulators make `π_iu` and
+`π_p`; H3 also runs the extractor on `π_is`. These are the first three steps of
+`anonIssuance` with the user's first move `h1Usr₁`: the issuer prepares, the user sends
+`(C', π_iu)`, and the issuer answers. The result is the user state `(s, C', pp)`, the answer,
+the issuer's state `st_A` and the table. -/
 private noncomputable def pre3 (simIu : ∀ n, RiuSimulator HS (πiu n)) {secParam n : ℕ} (H : G)
     (sk : Key F n) (pp : Params G n) (m : Fin n → F) (φ : Policy F n)
     (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp)) :
@@ -160,9 +162,10 @@ private noncomputable def mtail (extIs : RisExtractor HS πis) {secParam n : ℕ
         else
           pure (stA, c₄, none)
 
-/-- The prefix that hybrids H2 and H3 share: `pre3`, then `mtail`. It runs the extractor
-whenever the verifier accepts, and H2 does not use the result. The draw of the unblinding
-scalar `r` is not in it. -/
+/-- The prefix that hybrids H2 and H3 of the proof of Theorem 5.8 (§5.4, p. 41) share:
+`pre3`, then `mtail`. It runs the extractor whenever the verifier accepts; H3 uses the result
+to decide whether the user keeps the credential, and H2 does not use it. The draw of the
+unblinding scalar `r` is not in it. -/
 private noncomputable def mx (simIu : ∀ n, RiuSimulator HS (πiu n)) (extIs : RisExtractor HS πis)
     {secParam n : ℕ} (H : G) (sk : Key F n) (pp : Params G n) (m : Fin n → F)
     (φ : Policy F n) (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp)) :
@@ -177,9 +180,10 @@ private noncomputable def unblind (s : F) (stmt : RisStmt G) : ProbComp (Option 
   let r ← uniformUnits F
   pure (some (r • stmt.2.2.1, r • (stmt.2.2.2 - s • stmt.2.2.1)))
 
-/-- The rest of hybrid H2 after `mx`. The user keeps the credential `unblind s stmt` whenever
-the verifier accepted. Then the distinguisher `D` runs with the `Present` oracle of `h2Pres`
-and the random oracle, from the table and the stored credential. -/
+/-- The rest of hybrid H2 of the proof of Theorem 5.8 (§5.4, p. 41), in which the simulators
+make `π_iu` and `π_p`, after `mx`. The user keeps the credential `unblind s stmt` whenever the
+verifier accepted. Then the distinguisher `D` runs with the `Present` oracle of `h2Pres` and
+the random oracle, from the table and the stored credential. -/
 private noncomputable def k₂ (simP : ∀ n, RpSimulator HS (πp n)) {secParam n : ℕ} (H : G)
     (pp : Params G n) (m : Fin n → F)
     (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
@@ -194,8 +198,9 @@ private noncomputable def k₂ (simP : ∀ n, RpSimulator HS (πp n)) {secParam 
         anonROImpl HS (Code G))
       (D.run (secParam := secParam) (n := n) H stA)).run' (c, s?)
 
-/-- The rest of hybrid H3 after `mx`. The user keeps the credential `unblind s stmt` only when
-the extractor returned a witness of `R_cmz.is`. Then `D` runs as in `k₂`. -/
+/-- The rest of hybrid H3 of the proof of Theorem 5.8 (§5.4, p. 41) after `mx`. H3 is H2 with
+the extractor run on `π_is`: the user keeps the credential `unblind s stmt` only when the
+extractor returned a witness of `R_cmz.is`. Then `D` runs as in `k₂`. -/
 private noncomputable def k₃ (simP : ∀ n, RpSimulator HS (πp n)) {secParam n : ℕ} (H : G)
     (pp : Params G n) (m : Fin n → F)
     (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
@@ -210,8 +215,9 @@ private noncomputable def k₃ (simP : ∀ n, RpSimulator HS (πp n)) {secParam 
         anonROImpl HS (Code G))
       (D.run (secParam := secParam) (n := n) H stA)).run' (c, s?)
 
-/-- The bad event of H2 → H3: the verifier accepted `π_is`, and the extractor returned `none`
-or a pair that is not a witness of `R_cmz.is` at the crs `H`. -/
+/-- The event on which hybrids H2 and H3 of the proof of Theorem 5.8 (§5.4, p. 41) differ:
+the verifier accepted `π_is`, and the extractor returned `none` or a pair that is not a
+witness of `R_cmz.is` at the crs `H`. -/
 private def bad (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
     {secParam n : ℕ} (H : G) :
     MxOut HS gen πiu πis πp issuer (secParam := secParam) (n := n) H → Prop
@@ -219,7 +225,8 @@ private def bad (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πi
   | (_, _, some (_, _, none)) => True
   | (_, _, none) => False
 
-/-- Hybrid H3 is the prefix `mx` followed by `k₃`, in distribution. -/
+/-- Hybrid H3 of the proof of Theorem 5.8 (§5.4, p. 41), where the user also runs the
+extractor on `π_is`, is the prefix `mx` followed by `k₃`, in distribution. -/
 private theorem evalDist_hybridH3 (simIu : ∀ n, RiuSimulator HS (πiu n))
     (simP : ∀ n, RpSimulator HS (πp n)) (extIs : RisExtractor HS πis) {secParam n : ℕ}
     (H : G) (sk : Key F n) (pp : Params G n) (m : Fin n → F) (φ : Policy F n)
@@ -256,7 +263,8 @@ private theorem evalDist_hybridH3 (simIu : ∀ n, RiuSimulator HS (πiu n))
               bind_assoc, pure_bind, StateT.run_pure, k₃, unblind]
           · simp only [if_neg hr, StateT.run_pure, pure_bind, k₃]
 
-/-- Hybrid H2 is the prefix `mx` followed by `k₂`, in distribution, for every extractor
+/-- Hybrid H2 of the proof of Theorem 5.8 (§5.4, p. 41), where the simulators make `π_iu`
+and `π_p`, is the prefix `mx` followed by `k₂`, in distribution, for every extractor
 `extIs`. The equality holds in distribution only: on acceptance `mx` draws the extractor's
 result, which `k₂` does not use and H2 does not draw. -/
 private theorem evalDist_hybridH2 (simIu : ∀ n, RiuSimulator HS (πiu n))
@@ -295,7 +303,7 @@ private theorem evalDist_hybridH2 (simIu : ∀ n, RiuSimulator HS (πiu n))
         simp only [unblind, bind_assoc, pure_bind]
 
 /-- At every `x` where the event `bad` does not hold, `k₂ x` and `k₃ x`, the continuations of
-H2 and H3, have the same distribution. -/
+hybrids H2 and H3 of the proof of Theorem 5.8 (§5.4, p. 41), have the same distribution. -/
 private theorem evalDist_k₂_eq_k₃_of_not_bad (simP : ∀ n, RpSimulator HS (πp n)) {secParam n : ℕ}
     (H : G) (pp : Params G n) (m : Fin n → F)
     (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
