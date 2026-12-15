@@ -13,7 +13,7 @@ Add a pull request template with a required `Closes #N` or `Part of #N` line. A 
 | #6 | `Construction.lean`, `Credential.lean` and `CredentialCorrectness.lean` exist. `μCMZCredential_correctRO` has no `sorry`. The issue reopened only for #163, and #163 is closed. |
 | #109 | `RedFull.lean` defines `redFull`. The lemma `redFull_badBit_of_winBit_of_not_recBit` in `SecurityN1.lean` proves that a win without extraction sets the bad bit. |
 | #182 | `Statements.lean` states Claims 5.12 to 5.14, `agm_omuf_le_n1` and `agm_omuf_le`. Its open sub‑issue #205, the lifting lemma, moves under #184 before the closure. |
-| #251 | Row A1.8 of Part A of `FINDINGS_AND_LESSONS.md` records it. |
+| #251 | Rows A1.4, A1.7 and A1.8 of Part A of `FINDINGS_AND_LESSONS.md` record it. Row A1.8 records the extraction step of Claim 5.12, row A1.4 that of Claim 5.13 and row A1.7 that of Claim 5.14. |
 | #217 | Part A records candidates 16, 17 and 19 to 22. Item A5.2 records candidate 18, as `AttributeCollapse.lean` line 29 states. |
 
 ## Phase 3. Replace issues that no longer match the code
@@ -34,7 +34,7 @@ The paper's Lemma 5.4 statement stays as it is. Only the tracking changes.
 | #235 | #278 already carries `Closes`. |
 | #269 | #281 already carries `Closes`. |
 | #179 | #242 references it without `Closes`. Add the keyword. |
-| #274 | #285, #286, #288 and #289 reference it without `Closes`. Add the keyword to the last PR of the series. |
+| #272 | #288 keeps `μCMZ_anonymity` at `R_cmz.is` exactly. Commit b0e69ad gives the reason in the docstrings of `Anonymity.lean`. Decision D1 of `decisions-annex.md`, attached to #274, declines the proposal of #272. Before the closure, add a Part A row for the departure from the printed R ⊇ R_cmz (Theorem 5.8, p. 40) that cites D1, and add `Closes #272` to #288. |
 | #240 | #275 and #276 reference it without `Closes`. #240 needs a stated done condition first. |
 
 ## Phase 5. Decisions that belong to the user
@@ -46,6 +46,7 @@ The paper's Lemma 5.4 statement stays as it is. Only the tracking changes.
 | #55, #103 | Last updated on 15 July and 29 September. `docs/PLAN.md`, `docs/TRACKS.md` and 31 README checkboxes still exist. Either do #103 now or close both as not planned. |
 | #148 | Deferred by the 12 October comment. Create a `deferred` label and apply it. |
 | #17 | Wave 4, unchanged since 8 May. Keep it as future work under the same label, or close it as not planned. |
+| #274 | The issue tracks the written proof of Theorem 5.8, not the Lean proof. PRs #285, #286, #288 and #289 keep `Part of #274`. Close the issue when its author confirms that the version of 14 December is final. |
 | #282, #283 | Findings that Part A does not record yet. Close each through the PR that records it, with `Closes`. |
 
 ## Phase 6. Keep open with a done condition
@@ -54,4 +55,4 @@ The umbrella issues #5, #8 and #11 stay open. Issue #8 closes when its sub‑iss
 
 Issue #11 has no GitHub sub‑issues, so link #179 and #180 to it. Both ask for statements only. Issue #11 closes when a proof of Theorem 5.2 has no `sorry`. No declaration on main states Theorem 5.2.
 
-Issues #60, #80, #101, #104, #180, #184, #205, #223, #224, #253 to #255, #272 and #280 stay open. Assign owners to #101, #223, #224, #272 and #280, which have none.
+Issues #60, #80, #101, #104, #180, #184, #205, #223, #224, #253 to #255 and #280 stay open. Assign owners to #101, #223, #224 and #280, which have none.
