@@ -29,20 +29,21 @@ another proof system over the same random oracle. The lemma
 system where `DomainSeparated` confines its verifier and its extractor.
 
 **The discrepancy.** Theorem 5.8 (p. 40) is printed for any "proof system for
-the relation R ⊇ R_cmz", and its proof holds under the Remark's condition,
-which the paper verifies for Schnorr proofs alone. The proof of Theorem 5.8
-also needs the relation of `ZKP_cmz.is` to agree with `R_cmz.is` (Eq. 10) on
-every statement that reaches extraction, and `risNIZKP` takes `R_cmz.is`
-exactly: hybrid H3 (p. 41) checks the three equations of Eq. 10 on the pair
-`(x₀, u)` that the extractor returns, and an accepted `π_is` whose pair fails
-the check is charged to `Adv^ksnd`; H4 uses two of the equations. Knowledge
-soundness for a larger relation gives a pair of that relation only, which need
-not satisfy them. The formal theorem
-`μCMZ_anonymity` states what the printed proof proves and takes the condition
-as hypotheses, since the printed proof relies on Remark 5.9 in H₁→H₂ and
-H₂→H₃, while the printed statement omits that condition. `DomainSeparated` is
-the Remark's "different random oracles" within one oracle, the mechanism the
-Remark names, and is wider than the Schnorr instance. The Remark's own
+the relation R ⊇ R_cmz", and its proof holds under a condition of the kind that
+the Remark describes, in the direction of hybrids H2 and H3: a proof of
+`ZKP_cmz.p` or `ZKP_cmz.is` after simulated proofs of `ZKP_cmz.iu`. The Remark
+treats the mirror case, extracting from `π_iu` after simulated `π_is` as in
+Theorem 5.10, and asserts, without proof, that knowledge soundness suffices for
+Schnorr proofs. The proof of Theorem 5.8 also needs the relation of `ZKP_cmz.is`
+to agree with `R_cmz.is` (Eq. 10) on every statement that reaches extraction,
+and `risNIZKP` takes `R_cmz.is` exactly: hybrid H3 (p. 41) checks the three
+equations of Eq. 10 on the pair `(x₀, u)` that the extractor returns, and an
+accepted `π_is` whose pair fails the check is charged to `Adv^ksnd`; H4 uses
+two of the equations. Knowledge soundness for a larger relation gives a pair of
+that relation only, which need not satisfy them. The formal theorem
+`μCMZ_anonymity` makes the conditions used by this argument explicit.
+`DomainSeparated` is the Remark's "different random oracles" within one oracle,
+the mechanism the Remark names, and is wider than the Schnorr instance. The Remark's own
 requirement, that the simulated proofs "cannot be turned into proofs" of the
 other relation, and the Schnorr instance have no formal counterpart. The
 instance waits for the compiled Σ-protocols of issue #3.
@@ -67,11 +68,25 @@ trace extractor a `KSNDExtractor` that ignores the adversary, so the printed
 `Adv^ksnd` is defined for it and the bound of Theorem 5.8 keeps its printed
 form. The lemma `KnowledgeSound.of_trace` states that knowledge soundness with a
 trace extractor implies the §3.3 notion. Extractors carry no running-time bound,
-so the converse holds as well. An extractor that chooses a witness whenever one
-exists is a trace extractor, and its advantage is at most that of any white-box
-extractor. The trace form is therefore a modelling discipline, not a stronger
-hypothesis, as long as `OracleComp` carries no cost model, which issue #148
-lists as out of scope.
+so the converse holds as well (`TraceKnowledgeSound.of_knowledgeSound`). The
+trace extractor `TraceExtractor.choose` returns a witness of the statement
+whenever one exists, and its advantage is at most that of any white-box
+extractor (`ksndAdv_choose_le`). So the two notions hold for the same proof
+systems, as long as `OracleComp` carries no cost model, which issue #148 lists
+as out of scope.
+
+The converse is about existence, and it gives less than its form suggests in
+two ways. First, knowledge soundness is a property of one extractor. The
+extractor that returns `none` loses whenever the verifier accepts, also for a
+proof system that has an extractor with advantage `0`. A theorem that runs a
+trace extractor, as Theorem 5.8 does, therefore asks `KnowledgeSoundWith` of
+the extractor that it runs, and the existence of another extractor does not
+give it. Second, `TraceExtractor.choose` selects the witness with
+`Classical.choice`, which gives no algorithm. For `R_cmz.is` (Eq. 10) at a
+crs `H ≠ 0` its result holds the discrete logarithm of `X₀` to the base `H`.
+If the extractor must be efficient, the trace form implies the §3.3 form and
+the converse above does not apply: it makes no efficient trace extractor from
+an efficient white-box one.
 The §9 extractor never rewinds. It also reads the algebraic representations of
 Equation 41 (p. 78), which the table does not hold, so the instantiation of
 issue #3 must carry them in the proof or in the table.
@@ -123,6 +138,91 @@ theorem KnowledgeSound.of_trace {H : HashSpec} {zkp : NIZKPSyntax (OracleComp (Z
     (h : TraceKnowledgeSound H zkp dec isPPT) : KnowledgeSound H zkp dec isPPT :=
   let ⟨e, he⟩ := h
   ⟨e.toKSND, he⟩
+
+/-- The trace extractor that returns a witness of the statement whenever the statement
+has one. It reads neither the proof nor the random-oracle table. `Classical.choice`
+selects the witness without providing an algorithm. -/
+noncomputable def TraceExtractor.choose (H : HashSpec)
+    (zkp : NIZKPSyntax (OracleComp (ZKRO H))) : TraceExtractor H zkp :=
+  fun {_} crs x _ _ =>
+    haveI := Classical.propDecidable (∃ w, zkp.relation crs x w)
+    pure (if h : ∃ w, zkp.relation crs x w then some h.choose else none)
+
+/-- If some extraction result is a valid witness of `x`, then the result of
+`TraceExtractor.choose` at `x` is one. -/
+private theorem witnessValid_choose {H : HashSpec} {zkp : NIZKPSyntax (OracleComp (ZKRO H))}
+    (dec : zkp.DecidableRelation) {secParam : ℕ} (crs : zkp.Crs secParam) (x : zkp.Stmt crs)
+    (w? : Option (zkp.Witness crs)) (h : witnessValid H zkp dec crs x w? = true) :
+    witnessValid H zkp dec crs x
+      (haveI := Classical.propDecidable (∃ w, zkp.relation crs x w)
+       if h : ∃ w, zkp.relation crs x w then some h.choose else none) = true := by
+  cases w? with
+  | none => exact absurd h (by simp [witnessValid])
+  | some w =>
+    have hw : zkp.relation crs x w := by
+      simpa [witnessValid] using h
+    have hex : ∃ w, zkp.relation crs x w := ⟨w, hw⟩
+    rw [dif_pos hex]
+    simpa [witnessValid] using hex.choose_spec
+
+/-- The end of the knowledge-soundness game after the adversary's run: the extractor `e`
+returns `w?`, the verifier run `V` returns `v`, and the game is won when `v` holds and `w?`
+is not a valid witness. Let `b` hold whenever some result of `e` is a valid witness. Then
+the game that tests `b` in place of the validity of `w?` is won at most as often. -/
+private theorem probOutput_ksnd_tail_mono {H : HashSpec}
+    {zkp : NIZKPSyntax (OracleComp (ZKRO H))} {secParam : ℕ} (crs : zkp.Crs secParam)
+    (x : zkp.Stmt crs) (dec : zkp.DecidableRelation)
+    (e : ProbComp (Option (zkp.Witness crs))) (V : ProbComp (Bool × H.Cache)) (b : Bool)
+    (hb : ∀ w? ∈ support e, witnessValid H zkp dec crs x w? = true → b = true) :
+    Pr[= true | do let (v, _) ← V; pure (v && !b)] ≤
+      Pr[= true | do
+        let w? ← e
+        let (v, _) ← V
+        pure (v && !(witnessValid H zkp dec crs x w?))] := by
+  have hconst : Pr[= true | do let (v, _) ← V; pure (v && !b)] =
+      Pr[= true | do let _ ← e; let (v, _) ← V; pure (v && !b)] := by
+    rw [probOutput_bind_const, probFailure_eq_zero, tsub_zero, one_mul]
+  rw [hconst]
+  refine probOutput_bind_mono fun w? hw => ?_
+  refine probOutput_bind_mono fun r _ => ?_
+  rcases r with ⟨v, c⟩
+  have himp := hb w? hw
+  cases v
+  · simp only [Bool.false_and]
+    exact le_rfl
+  · cases hv : witnessValid H zkp dec crs x w?
+    · simp only [Bool.true_and, Bool.not_false, probOutput_pure_self]
+      exact probOutput_le_one
+    · rw [himp hv]
+
+/-- The advantage of an adversary against `TraceExtractor.choose` is at most its advantage
+against any §3.3 extractor `ext`. With `TraceExtractor.choose` the game is won only when
+the verifier accepts a statement that has no witness, and then it is won with `ext` too. -/
+theorem ksndAdv_choose_le {H : HashSpec} {zkp : NIZKPSyntax (OracleComp (ZKRO H))}
+    (dec : zkp.DecidableRelation) (ext : KSNDExtractor H zkp) (A : KSNDAdversary H zkp)
+    (secParam : ℕ) :
+    KSNDAdv H zkp (TraceExtractor.toKSND (TraceExtractor.choose H zkp)) A dec secParam ≤
+      KSNDAdv H zkp ext A dec secParam := by
+  unfold KSNDAdv ksndGame
+  refine probOutput_bind_mono fun p _ => ?_
+  rcases p with ⟨crs, c0⟩
+  refine probOutput_bind_mono fun q _ => ?_
+  rcases q with ⟨⟨x, π⟩, c1⟩
+  simp only [TraceExtractor.toKSND, TraceExtractor.choose, pure_bind]
+  exact probOutput_ksnd_tail_mono crs x dec (ext A crs x π c1) _ _
+    fun w? _ h => witnessValid_choose dec crs x w? h
+
+/-- The converse of `KnowledgeSound.of_trace`: the §3.3 notion gives knowledge soundness
+with a trace extractor, namely `TraceExtractor.choose`. This is a statement about
+existence. The proof gives no algorithm for `TraceExtractor.choose`. The extractor the §3.3
+notion provides need not be a trace extractor (module docstring, *Trace extractors*). -/
+theorem TraceKnowledgeSound.of_knowledgeSound {H : HashSpec}
+    {zkp : NIZKPSyntax (OracleComp (ZKRO H))} {dec : zkp.DecidableRelation}
+    {isPPT : KSNDAdversary H zkp → Prop} (h : KnowledgeSound H zkp dec isPPT) :
+    TraceKnowledgeSound H zkp dec isPPT :=
+  let ⟨ext, hext⟩ := h
+  ⟨TraceExtractor.choose H zkp, fun A hA =>
+    negligible_of_le (fun secParam => ksndAdv_choose_le dec ext A secParam) (hext A hA)⟩
 
 /-! ## The simulation oracle -/
 
@@ -195,8 +295,13 @@ def merge (P : Region H) (c₁ c₂ : H.Cache) : H.Cache :=
 def Disjoint (P Q : Region H) : Prop :=
   ∀ t, P t = true → Q t = false
 
-/-- A computation is confined to the region when it reads the cache inside the
-region only and writes nothing outside it. -/
+/-- A computation is confined to the region when its run from a cache `c` equals its run
+from the restriction of `c` to the region, with the part of `c` outside the region merged
+back into the final cache. Its result and its final cache inside the region then depend on
+the restriction only, and every final cache agrees with `c` outside the region. This is an
+equation on the result and the final cache, not a record of each access: a read outside the
+region that affects neither, or a write outside it that the computation undoes before it
+returns, is not excluded. -/
 def Confined (P : Region H) {α : Type} (m : StateT H.Cache ProbComp α) : Prop :=
   ∀ c, m.run c = (m.run (P.restrict c) >>= fun ac => pure (ac.1, P.merge ac.2 c))
 
@@ -253,11 +358,18 @@ theorem Confined.run_merge_of_disjoint {P Q : Region H} (h : P.Disjoint Q) {α :
 
 end Region
 
-/-- A trace extractor that reads the region only. -/
+/-- A trace extractor confined to the region: on every table it is the same computation as
+on the restriction of that table to the region. -/
 def TraceExtractor.ConfinedTo {H : HashSpec} {zkp : NIZKPSyntax (OracleComp (ZKRO H))}
     (e : TraceExtractor H zkp) (P : Region H) : Prop :=
   ∀ {secParam : Nat} (crs : zkp.Crs secParam) (x : zkp.Stmt crs) (π : zkp.Proof crs)
     (c : H.Cache), e crs x π c = e crs x π (P.restrict c)
+
+/-- `TraceExtractor.choose` does not read the table, so it is confined to every region. -/
+theorem TraceExtractor.choose_confinedTo {H : HashSpec}
+    {zkp : NIZKPSyntax (OracleComp (ZKRO H))} (P : Region H) :
+    TraceExtractor.ConfinedTo (TraceExtractor.choose H zkp) P :=
+  fun _ _ _ _ => rfl
 
 /-- A proof system whose setup, prover and verifier are confined to a region,
 the "different random oracles" of Remark 5.9 within one oracle. For a
@@ -300,7 +412,7 @@ structure DomainSeparated (H : HashSpec) (zkp : NIZKPSyntax (OracleComp (ZKRO H)
   /-- The verifier is confined to the region of `zkp`. -/
   verify_confined : ∀ {secParam : Nat} (crs : zkp.Crs secParam) (x : zkp.Stmt crs)
     (π : zkp.Proof crs), region.Confined (simulateQ (zkROImpl H) (zkp.verify crs x π))
-  /-- The extractor reads the region of `zkp` only. -/
+  /-- The extractor is confined to the region of `zkp` (`TraceExtractor.ConfinedTo`). -/
   ext_confined : e.ConfinedTo region
 
 /-! ## The oracle split -/
@@ -373,6 +485,23 @@ def KSNDSimAdversary.toKSND {H : HashSpec} {zkp : NIZKPSyntax (OracleComp (ZKRO 
   run crs :=
     (simulateQ (simulationOracleImpl simOracle crs + regionROImpl H ds.simRegion)
       (A.run crs)).run' ∅
+
+/-- The reduction `KSNDSimAdversary.toKSND` with the simulation region `P` given directly,
+for confinement that is asked only at the crs that setup can return
+(`ksndSimGame_eq_ksndGame_of_confined`). `A.toKSND ds` is `A.toKSNDIn ds.simRegion`
+(`KSNDSimAdversary.toKSND_eq_toKSNDIn`). -/
+def KSNDSimAdversary.toKSNDIn {H : HashSpec} {zkp : NIZKPSyntax (OracleComp (ZKRO H))}
+    {simOracle : SimulationOracle H zkp} (A : KSNDSimAdversary H zkp simOracle)
+    (P : Region H) : KSNDAdversary H zkp where
+  run crs :=
+    (simulateQ (simulationOracleImpl simOracle crs + regionROImpl H P) (A.run crs)).run' ∅
+
+/-- `A.toKSND ds` is the reduction `A.toKSNDIn` at the simulation region of `ds`. -/
+theorem KSNDSimAdversary.toKSND_eq_toKSNDIn {H : HashSpec}
+    {zkp : NIZKPSyntax (OracleComp (ZKRO H))} {simOracle : SimulationOracle H zkp}
+    {e : TraceExtractor H zkp} (A : KSNDSimAdversary H zkp simOracle)
+    (ds : DomainSeparated H zkp simOracle e) : A.toKSND ds = A.toKSNDIn ds.simRegion :=
+  rfl
 
 section MergedTable
 
@@ -484,15 +613,17 @@ theorem Region.Confined.run_empty_of_disjoint {H : HashSpec} {P Q : Region H}
   rw [h0] at hr
   exact hr
 
-/-- A trace extractor that reads `Q` only does not see the local table of a region `P`
+/-- A trace extractor confined to `Q` does not see the local table of a region `P`
 disjoint from `Q`: on the table `P.merge loc glob` it is the extractor on `glob`. -/
 private theorem TraceExtractor.ConfinedTo.apply_merge_of_disjoint {H : HashSpec}
     {zkp : NIZKPSyntax (OracleComp (ZKRO H))} {e : TraceExtractor H zkp} {P Q : Region H}
-    (h : P.Disjoint Q) (he : e.ConfinedTo Q) {secParam : Nat} (crs : zkp.Crs secParam)
+    (h : P.Disjoint Q) {secParam : Nat} (crs : zkp.Crs secParam)
+    (he : ∀ (x : zkp.Stmt crs) (π : zkp.Proof crs) (c : H.Cache),
+      e crs x π c = e crs x π (Q.restrict c))
     (x : zkp.Stmt crs) (π : zkp.Proof crs) (loc glob : H.Cache) :
     e crs x π (P.merge loc glob) = e crs x π glob := by
-  rw [he crs x π (P.merge loc glob), Region.restrict_merge_of_disjoint h loc glob]
-  exact (he crs x π glob).symm
+  rw [he x π (P.merge loc glob), Region.restrict_merge_of_disjoint h loc glob]
+  exact (he x π glob).symm
 
 /-- Suppose that every query of the simulation oracle at `crs` is confined to `P`. Then a
 computation with the simulation oracle and `ZKRO H`, run on the shared table
@@ -514,6 +645,52 @@ private theorem simulateQ_ksndSimSpec_run_merge {H : HashSpec}
   · exact simulationOracleImpl_run_merge simOracle crs P q (hsim q) loc glob
   · exact regionROImpl_run_merge P t loc glob
 
+/-- **Domain separation at the crs that setup returns.** Let `P` and `Q` be disjoint regions.
+Suppose that setup at `secParam` is confined to `Q` (`hsetup`), and that at every crs that
+setup can return, the simulation oracle is confined to `P` (`hsim`), the verifier to `Q`
+(`hverify`) and the extractor to `Q` (`hext`). Then `ksndSimGame` is the same
+program as `ksndGame` played by the reduction `A.toKSNDIn P` with the extractor
+`e.toKSND`. The hypotheses are asked at the crs of the game only: a system that leaves its
+region at a crs that setup never returns meets them. `DomainSeparated` asks them at every
+crs (`ksndSimGame_eq_ksndGame_of_domainSeparated`). -/
+theorem ksndSimGame_eq_ksndGame_of_confined (H : HashSpec)
+    (zkp : NIZKPSyntax (OracleComp (ZKRO H))) (simOracle : SimulationOracle H zkp)
+    (e : TraceExtractor H zkp) (A : KSNDSimAdversary H zkp simOracle)
+    (dec : zkp.DecidableRelation) (secParam : Nat) {P Q : Region H} (hPQ : P.Disjoint Q)
+    (hsetup : Q.Confined (simulateQ (zkROImpl H) (zkp.setup secParam)))
+    (hsim : ∀ crs ∈ support ((simulateQ (zkROImpl H) (zkp.setup secParam)).run' ∅),
+      ∀ q : simOracle.Query crs, P.Confined (simOracle.impl crs q))
+    (hverify : ∀ crs ∈ support ((simulateQ (zkROImpl H) (zkp.setup secParam)).run' ∅),
+      ∀ (x : zkp.Stmt crs) (π : zkp.Proof crs),
+        Q.Confined (simulateQ (zkROImpl H) (zkp.verify crs x π)))
+    (hext : ∀ crs ∈ support ((simulateQ (zkROImpl H) (zkp.setup secParam)).run' ∅),
+      ∀ (x : zkp.Stmt crs) (π : zkp.Proof crs) (c : H.Cache),
+        e crs x π c = e crs x π (Q.restrict c)) :
+    ksndSimGame H zkp simOracle e A dec secParam =
+      ksndGame H zkp e.toKSND (A.toKSNDIn P) dec secParam := by
+  have hsetup' := Region.Confined.run_empty_of_disjoint hPQ hsetup
+  rw [ksndSimGame, ksndGame]
+  conv_lhs => rw [hsetup']
+  rw [bind_map_left]
+  refine bind_congr_of_forall_mem_support _ fun p hp => ?_
+  rcases p with ⟨crs, c0⟩
+  have hcrs : crs ∈ support ((simulateQ (zkROImpl H) (zkp.setup secParam)).run' ∅) := by
+    rw [StateT.run'_eq, support_map]
+    exact ⟨_, hp, rfl⟩
+  dsimp only
+  have hrun : (A.toKSNDIn P).run crs =
+      (simulateQ (simulationOracleImpl simOracle crs + regionROImpl H P)
+        (A.run crs)).run' ∅ := rfl
+  rw [simulateQ_ksndSimSpec_run_merge simOracle crs P (hsim crs hcrs) (A.run crs) ∅ c0,
+    bind_map_left, hrun, StateT.run'_eq, simulateQ_map, StateT.run_map, bind_map_left]
+  refine bind_congr fun r => ?_
+  rcases r with ⟨⟨⟨x, π⟩, cl⟩, cg⟩
+  dsimp only [TraceExtractor.toKSND]
+  rw [TraceExtractor.ConfinedTo.apply_merge_of_disjoint hPQ crs (hext crs hcrs) x π cl cg,
+    Region.Confined.run_merge_of_disjoint hPQ (hverify crs hcrs x π) cl cg]
+  refine bind_congr fun w => ?_
+  rw [bind_map_left]
+
 /-- Under domain separation, `ksndSimGame` is the same program as `ksndGame`, the
 knowledge-soundness game, played by the reduction `A.toKSND ds` with the extractor
 `e.toKSND`. -/
@@ -522,29 +699,32 @@ theorem ksndSimGame_eq_ksndGame_of_domainSeparated (H : HashSpec)
     (e : TraceExtractor H zkp) (ds : DomainSeparated H zkp simOracle e)
     (A : KSNDSimAdversary H zkp simOracle) (dec : zkp.DecidableRelation) (secParam : Nat) :
     ksndSimGame H zkp simOracle e A dec secParam =
-      ksndGame H zkp e.toKSND (A.toKSND ds) dec secParam := by
-  have hsetup :=
-    Region.Confined.run_empty_of_disjoint ds.disjoint (ds.setup_confined secParam)
-  rw [ksndSimGame, ksndGame]
-  conv_lhs => rw [hsetup]
-  rw [bind_map_left]
-  refine bind_congr fun p => ?_
-  rcases p with ⟨crs, c0⟩
-  dsimp only
-  have hrun : (A.toKSND ds).run crs =
-      (simulateQ (simulationOracleImpl simOracle crs + regionROImpl H ds.simRegion)
-        (A.run crs)).run' ∅ := rfl
-  rw [simulateQ_ksndSimSpec_run_merge simOracle crs ds.simRegion
-      (fun q => ds.sim_confined crs q) (A.run crs) ∅ c0, bind_map_left,
-    hrun, StateT.run'_eq, simulateQ_map, StateT.run_map, bind_map_left]
-  refine bind_congr fun r => ?_
-  rcases r with ⟨⟨⟨x, π⟩, cl⟩, cg⟩
-  dsimp only [TraceExtractor.toKSND]
-  rw [TraceExtractor.ConfinedTo.apply_merge_of_disjoint ds.disjoint ds.ext_confined
-      crs x π cl cg,
-    Region.Confined.run_merge_of_disjoint ds.disjoint (ds.verify_confined crs x π) cl cg]
-  refine bind_congr fun w => ?_
-  rw [bind_map_left]
+      ksndGame H zkp e.toKSND (A.toKSND ds) dec secParam :=
+  ksndSimGame_eq_ksndGame_of_confined H zkp simOracle e A dec secParam ds.disjoint
+    (ds.setup_confined secParam) (fun crs _ q => ds.sim_confined crs q)
+    (fun crs _ x π => ds.verify_confined crs x π) (fun crs _ x π c => ds.ext_confined crs x π c)
+
+/-- **Remark 5.9, at the crs that setup returns.** Under the hypotheses of
+`ksndSimGame_eq_ksndGame_of_confined`, the advantage in `ksndSimGame` is bounded by the
+printed `Adv^ksnd` of the reduction `A.toKSNDIn P`. -/
+theorem ksndSimAdv_le_ksndAdv_of_confined (H : HashSpec)
+    (zkp : NIZKPSyntax (OracleComp (ZKRO H))) (simOracle : SimulationOracle H zkp)
+    (e : TraceExtractor H zkp) (A : KSNDSimAdversary H zkp simOracle)
+    (dec : zkp.DecidableRelation) (secParam : Nat) {P Q : Region H} (hPQ : P.Disjoint Q)
+    (hsetup : Q.Confined (simulateQ (zkROImpl H) (zkp.setup secParam)))
+    (hsim : ∀ crs ∈ support ((simulateQ (zkROImpl H) (zkp.setup secParam)).run' ∅),
+      ∀ q : simOracle.Query crs, P.Confined (simOracle.impl crs q))
+    (hverify : ∀ crs ∈ support ((simulateQ (zkROImpl H) (zkp.setup secParam)).run' ∅),
+      ∀ (x : zkp.Stmt crs) (π : zkp.Proof crs),
+        Q.Confined (simulateQ (zkROImpl H) (zkp.verify crs x π)))
+    (hext : ∀ crs ∈ support ((simulateQ (zkROImpl H) (zkp.setup secParam)).run' ∅),
+      ∀ (x : zkp.Stmt crs) (π : zkp.Proof crs) (c : H.Cache),
+        e crs x π c = e crs x π (Q.restrict c)) :
+    KSNDSimAdv H zkp simOracle e A dec secParam ≤
+      KSNDAdv H zkp e.toKSND (A.toKSNDIn P) dec secParam :=
+  le_of_eq (congrArg (fun g => Pr[= true | g])
+    (ksndSimGame_eq_ksndGame_of_confined H zkp simOracle e A dec secParam hPQ hsetup hsim
+      hverify hext))
 
 /-- **Remark 5.9.** Under domain separation, knowledge soundness suffices.
 The advantage in `ksndSimGame` is bounded by the printed `Adv^ksnd` of the
@@ -553,10 +733,10 @@ reduction `A.toKSND ds`.
 **Proof outline.** Couple the two runs. Throughout, the shared cache of
 `ksndSimGame` equals the reduction's local table on the simulation region and
 the cache of `ksndGame` outside it. Each step preserves this, since the
-simulators read and write the simulation region only and both tables sample
-fresh points uniformly. The verifier and the extractor read the region of `zkp`
-only, which the regions' disjointness places outside the simulation region, so
-they receive the same input in both games and the two win events agree. -/
+simulators are confined to the simulation region and both tables sample
+fresh points uniformly. The tables agree on the disjoint region of `zkp`.
+By confinement, the verifier and the extractor depend on the table only
+through this restriction, so the two win events agree. -/
 theorem ksndSimAdv_le_ksndAdv_of_domainSeparated (H : HashSpec)
     (zkp : NIZKPSyntax (OracleComp (ZKRO H))) (simOracle : SimulationOracle H zkp)
     (e : TraceExtractor H zkp) (ds : DomainSeparated H zkp simOracle e)
@@ -668,6 +848,23 @@ def ZKSimAdversary.toZK {simOracle : SimulationOracle H zkp} {sim : ZKSimulator 
       (zkSimulationOracleImpl simOracle crs + zkRegionROImpl H zkp ds.simRegion crs))
       (A.run crs)).run' ∅
 
+/-- The reduction `ZKSimAdversary.toZK` with the simulation region `P` given directly, for
+confinement that is asked only at the crs that setup can return
+(`zkSimRun_eq_zkRun_of_confined`). `A.toZK ds` is `A.toZKIn ds.simRegion`
+(`ZKSimAdversary.toZK_eq_toZKIn`). -/
+def ZKSimAdversary.toZKIn {simOracle : SimulationOracle H zkp}
+    (A : ZKSimAdversary H zkp simOracle) (P : Region H) : ZKAdversary H zkp where
+  run crs :=
+    (simulateQ (zkFwdProveImpl H zkp crs +
+      (zkSimulationOracleImpl simOracle crs + zkRegionROImpl H zkp P crs))
+      (A.run crs)).run' ∅
+
+/-- `A.toZK ds` is the reduction `A.toZKIn` at the simulation region of `ds`. -/
+theorem ZKSimAdversary.toZK_eq_toZKIn {simOracle : SimulationOracle H zkp}
+    {sim : ZKSimulator H zkp} (A : ZKSimAdversary H zkp simOracle)
+    (ds : ZKDomainSeparated H zkp simOracle sim) : A.toZK ds = A.toZKIn ds.simRegion :=
+  rfl
+
 /-- `pure a` is confined to every region: it returns `a` and leaves the table as it is. -/
 theorem Region.confined_pure (P : Region H) {α : Type} (a : α) :
     P.Confined (pure a : StateT H.Cache ProbComp α) := by
@@ -768,6 +965,54 @@ theorem zkRegionROImpl_run_merge {zkp : NIZKPSyntax (OracleComp (ZKRO H))}
       QueryImpl.simulateQ_add_liftComp_right proveImpl (zkROImpl H) _]
   exact regionROImpl_run_merge P t loc glob
 
+/-- **Domain separation at the crs that setup returns.** Let `P` and `Q` be disjoint regions.
+Suppose that setup at `secParam` is confined to `Q` (`hsetup`), and that at every crs that
+setup can return, the simulation oracle is confined to `P` (`hsim`) and every answer of the
+`Prove` oracle `proveImpl` to `Q` (`hconf`). Then `zkSimRun` with `proveImpl` is the same
+program as `zkRun` with `proveImpl`, played by the reduction `A.toZKIn P`. The hypotheses
+are asked at the crs of the game only; `ZKDomainSeparated` asks them at every crs
+(`zkSimRun_eq_zkRun_of_domainSeparated`). -/
+theorem zkSimRun_eq_zkRun_of_confined (simOracle : SimulationOracle H zkp)
+    (A : ZKSimAdversary H zkp simOracle)
+    (proveImpl : {secParam : Nat} → (crs : zkp.Crs secParam) →
+      QueryImpl (ZKProveSpec H zkp crs) (StateT H.Cache ProbComp))
+    (secParam : Nat) {P Q : Region H} (hPQ : P.Disjoint Q)
+    (hsetup : Q.Confined (simulateQ (zkROImpl H) (zkp.setup secParam)))
+    (hsim : ∀ crs ∈ support ((simulateQ (zkROImpl H) (zkp.setup secParam)).run' ∅),
+      ∀ q : simOracle.Query crs, P.Confined (simOracle.impl crs q))
+    (hconf : ∀ crs ∈ support ((simulateQ (zkROImpl H) (zkp.setup secParam)).run' ∅),
+      ∀ q : ZKQuery H zkp crs, Q.Confined (proveImpl crs q)) :
+    zkSimRun simOracle A proveImpl secParam = zkRun H zkp (A.toZKIn P) proveImpl secParam := by
+  have hsetup' := Region.Confined.run_empty_of_disjoint hPQ hsetup
+  rw [zkSimRun, zkRun]
+  conv_lhs => rw [hsetup']
+  rw [bind_map_left]
+  refine bind_congr_of_forall_mem_support _ fun p hp => ?_
+  rcases p with ⟨crs, c0⟩
+  have hcrs : crs ∈ support ((simulateQ (zkROImpl H) (zkp.setup secParam)).run' ∅) := by
+    rw [StateT.run'_eq, support_map]
+    exact ⟨_, hp, rfl⟩
+  dsimp only
+  have hsplit : (simulateQ (proveImpl crs + (simOracle.impl crs + zkROImpl H)) (A.run crs)).run
+        (P.merge ∅ c0) =
+      (fun r => (r.1.1, P.merge r.1.2 r.2)) <$>
+        (simulateQ (proveImpl crs + zkROImpl H)
+          ((simulateQ (zkFwdProveImpl H zkp crs +
+              (zkSimulationOracleImpl simOracle crs + zkRegionROImpl H zkp P crs))
+            (A.run crs)).run ∅)).run c0 := by
+    refine simulateQ_split_eq P _ _ _ ?_ (A.run crs) ∅ c0
+    rintro (q | q | t) loc glob
+    · exact hstep_prove hPQ crs (proveImpl crs) (hconf crs hcrs) q loc glob
+    · exact zkSimulationOracleImpl_run_merge simOracle crs (proveImpl crs) P q
+        (hsim crs hcrs q) loc glob
+    · exact zkRegionROImpl_run_merge crs (proveImpl crs) P t loc glob
+  have hrun : (A.toZKIn P).run crs =
+      (simulateQ (zkFwdProveImpl H zkp crs +
+        (zkSimulationOracleImpl simOracle crs + zkRegionROImpl H zkp P crs))
+        (A.run crs)).run' ∅ := rfl
+  rw [StateT.run'_eq, hsplit, hrun, StateT.run'_eq, StateT.run'_eq, simulateQ_map,
+    StateT.run_map, Functor.map_map, Functor.map_map]
+
 /-- Under domain separation, suppose that every answer of the `Prove` oracle `proveImpl`, at
 every crs of the security parameter `secParam`, is confined to the region of `zkp`. Then
 `zkSimRun` with `proveImpl` is the same program as `zkRun` with `proveImpl`, played by the
@@ -781,34 +1026,33 @@ theorem zkSimRun_eq_zkRun_of_domainSeparated (simOracle : SimulationOracle H zkp
     (secParam : Nat)
     (hconf : ∀ (crs : zkp.Crs secParam) (q : ZKQuery H zkp crs),
       ds.region.Confined (proveImpl crs q)) :
-    zkSimRun simOracle A proveImpl secParam = zkRun H zkp (A.toZK ds) proveImpl secParam := by
-  have hsetup :=
-    Region.Confined.run_empty_of_disjoint ds.disjoint (ds.setup_confined secParam)
-  rw [zkSimRun, zkRun]
-  conv_lhs => rw [hsetup]
-  rw [bind_map_left]
-  refine bind_congr fun p => ?_
-  rcases p with ⟨crs, c0⟩
-  dsimp only
-  have hsplit : (simulateQ (proveImpl crs + (simOracle.impl crs + zkROImpl H)) (A.run crs)).run
-        (ds.simRegion.merge ∅ c0) =
-      (fun r => (r.1.1, ds.simRegion.merge r.1.2 r.2)) <$>
-        (simulateQ (proveImpl crs + zkROImpl H)
-          ((simulateQ (zkFwdProveImpl H zkp crs +
-              (zkSimulationOracleImpl simOracle crs + zkRegionROImpl H zkp ds.simRegion crs))
-            (A.run crs)).run ∅)).run c0 := by
-    refine simulateQ_split_eq ds.simRegion _ _ _ ?_ (A.run crs) ∅ c0
-    rintro (q | q | t) loc glob
-    · exact hstep_prove ds.disjoint crs (proveImpl crs) (hconf crs) q loc glob
-    · exact zkSimulationOracleImpl_run_merge simOracle crs (proveImpl crs) ds.simRegion q
-        (ds.sim_confined crs q) loc glob
-    · exact zkRegionROImpl_run_merge crs (proveImpl crs) ds.simRegion t loc glob
-  have hrun : (A.toZK ds).run crs =
-      (simulateQ (zkFwdProveImpl H zkp crs +
-        (zkSimulationOracleImpl simOracle crs + zkRegionROImpl H zkp ds.simRegion crs))
-        (A.run crs)).run' ∅ := rfl
-  rw [StateT.run'_eq, hsplit, hrun, StateT.run'_eq, StateT.run'_eq, simulateQ_map,
-    StateT.run_map, Functor.map_map, Functor.map_map]
+    zkSimRun simOracle A proveImpl secParam = zkRun H zkp (A.toZK ds) proveImpl secParam :=
+  zkSimRun_eq_zkRun_of_confined simOracle A proveImpl secParam ds.disjoint
+    (ds.setup_confined secParam) (fun crs _ q => ds.sim_confined crs q)
+    (fun crs _ q => hconf crs q)
+
+/-- **Zero knowledge with a simulation oracle, at the crs that setup returns.** Under the
+hypotheses of `zkSimRun_eq_zkRun_of_confined` on setup and the simulation oracle, suppose
+that at every crs that setup can return, the prover of `zkp` (`hprove`) and the simulator
+`sim` (`hzksim`) are confined to `Q`. Then `ZKSimAdv` equals the zero-knowledge advantage
+`ZKAdv` of the reduction `A.toZKIn P`. -/
+theorem zkSimAdv_eq_zkAdv_of_confined (simOracle : SimulationOracle H zkp)
+    (sim : ZKSimulator H zkp) (A : ZKSimAdversary H zkp simOracle)
+    (decR : zkp.DecidableRelation) (secParam : Nat) {P Q : Region H} (hPQ : P.Disjoint Q)
+    (hsetup : Q.Confined (simulateQ (zkROImpl H) (zkp.setup secParam)))
+    (hsim : ∀ crs ∈ support ((simulateQ (zkROImpl H) (zkp.setup secParam)).run' ∅),
+      ∀ q : simOracle.Query crs, P.Confined (simOracle.impl crs q))
+    (hprove : ∀ crs ∈ support ((simulateQ (zkROImpl H) (zkp.setup secParam)).run' ∅),
+      ∀ (x : zkp.Stmt crs) (w : zkp.Witness crs),
+        Q.Confined (simulateQ (zkROImpl H) (zkp.prove crs x w)))
+    (hzksim : ∀ crs ∈ support ((simulateQ (zkROImpl H) (zkp.setup secParam)).run' ∅),
+      ∀ x : zkp.Stmt crs, Q.Confined (sim crs x)) :
+    ZKSimAdv simOracle decR A sim secParam = ZKAdv H zkp decR (A.toZKIn P) sim secParam := by
+  rw [ZKSimAdv, ZKAdv, zkGameReal, zkGameSim,
+    zkSimRun_eq_zkRun_of_confined simOracle A _ secParam hPQ hsetup hsim
+      (fun crs hcrs q => zkProveReal_confined decR crs (hprove crs hcrs) q),
+    zkSimRun_eq_zkRun_of_confined simOracle A _ secParam hPQ hsetup hsim
+      (fun crs hcrs q => zkProveSim_confined decR sim crs (hzksim crs hcrs) q)]
 
 /-- **Zero knowledge with a simulation oracle.** Under domain separation, the
 zero-knowledge advantage with a simulation oracle, `ZKSimAdv`, equals the
@@ -820,9 +1064,8 @@ two runs. Throughout, the shared cache of `zkSimRun` equals the reduction's loca
 on the simulation region and the cache of `zkRun` outside it. This holds after
 setup, which is confined to the region of `zkp` and so leaves the simulation
 region empty, as the local table is at its start. Each query preserves it. The
-simulators of the other systems read and write the simulation region only. The
-`Prove` oracle, in either world, reads and writes the region of `zkp` only,
-which the regions' disjointness places outside the simulation region. A hash
+simulators of the other systems are confined to the simulation region. The
+`Prove` oracle in either world is confined to the disjoint region of `zkp`. A hash
 query is answered from the table that holds its point, and both tables sample
 fresh points uniformly. Both games discard the caches at the end, so the
 adversary's bit has the same distribution in the two games, in each world, and

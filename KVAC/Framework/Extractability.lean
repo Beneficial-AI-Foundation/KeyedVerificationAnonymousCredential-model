@@ -328,6 +328,51 @@ free `Nat` independent of `λ`. -/
 def PolyBounded (n : ℕ → ℕ) : Prop :=
   ∃ c d : ℕ, ∀ lam : ℕ, n lam ≤ c * lam ^ d + c
 
+/-- A constant function is polynomially bounded. -/
+theorem PolyBounded.const (k : ℕ) : PolyBounded (fun _ => k) :=
+  ⟨k, 0, fun _ => by rw [pow_zero, Nat.mul_one]; exact Nat.le_add_left k k⟩
+
+/-- If `a` and `b` are polynomially bounded, then so is their sum `fun lam => a lam + b lam`. -/
+theorem PolyBounded.add {a b : ℕ → ℕ} (ha : PolyBounded a) (hb : PolyBounded b) :
+    PolyBounded (fun lam => a lam + b lam) := by
+  obtain ⟨c₁, d₁, h₁⟩ := ha
+  obtain ⟨c₂, d₂, h₂⟩ := hb
+  refine ⟨2 * (c₁ + c₂), max d₁ d₂, fun lam => ?_⟩
+  have hp : ∀ d, d ≤ max d₁ d₂ → lam ^ d ≤ lam ^ max d₁ d₂ + 1 := fun d hd => by
+    rcases Nat.eq_zero_or_pos lam with rfl | hl
+    · rcases d with _ | d <;> simp
+    · exact (Nat.pow_le_pow_right hl hd).trans (Nat.le_succ _)
+  have e₁ := Nat.mul_le_mul_left c₁ (hp d₁ (le_max_left _ _))
+  have e₂ := Nat.mul_le_mul_left c₂ (hp d₂ (le_max_right _ _))
+  beta_reduce
+  nlinarith [h₁ lam, h₂ lam, Nat.zero_le ((c₁ + c₂) * lam ^ max d₁ d₂)]
+
+/-- If `a` and `b` are polynomially bounded, then so is their product
+`fun lam => a lam * b lam`. -/
+theorem PolyBounded.mul {a b : ℕ → ℕ} (ha : PolyBounded a) (hb : PolyBounded b) :
+    PolyBounded (fun lam => a lam * b lam) := by
+  obtain ⟨c₁, d₁, h₁⟩ := ha
+  obtain ⟨c₂, d₂, h₂⟩ := hb
+  refine ⟨4 * c₁ * c₂, d₁ + d₂, fun lam => ?_⟩
+  have hp : ∀ d, d ≤ d₁ + d₂ → lam ^ d ≤ lam ^ (d₁ + d₂) + 1 := fun d hd => by
+    rcases Nat.eq_zero_or_pos lam with rfl | hl
+    · rcases d with _ | d <;> simp
+    · exact (Nat.pow_le_pow_right hl hd).trans (Nat.le_succ _)
+  have e₁ := hp d₁ (Nat.le_add_right _ _)
+  have e₂ := hp d₂ (Nat.le_add_left _ _)
+  calc a lam * b lam ≤ (c₁ * lam ^ d₁ + c₁) * (c₂ * lam ^ d₂ + c₂) :=
+        Nat.mul_le_mul (h₁ lam) (h₂ lam)
+    _ = c₁ * c₂ * (lam ^ (d₁ + d₂) + lam ^ d₁ + lam ^ d₂ + 1) := by ring
+    _ ≤ c₁ * c₂ * (4 * lam ^ (d₁ + d₂) + 4) := Nat.mul_le_mul_left _ (by omega)
+    _ = 4 * c₁ * c₂ * lam ^ (d₁ + d₂) + 4 * c₁ * c₂ := by ring
+
+/-- If `b` is polynomially bounded and `a lam ≤ b lam` for every `lam`, then `a` is
+polynomially bounded. -/
+theorem PolyBounded.mono {a b : ℕ → ℕ} (hb : PolyBounded b) (h : ∀ lam, a lam ≤ b lam) :
+    PolyBounded a :=
+  let ⟨c, d, hb'⟩ := hb
+  ⟨c, d, fun lam => (h lam).trans (hb' lam)⟩
+
 /-- Asymptotic extractability with O24's `n ≤ poly(λ)` side condition made a proof
 obligation. Here the attribute count `n(λ)` is a function of the security parameter;
 for every polynomially-bounded `n` there is an extractor making the extraction game,

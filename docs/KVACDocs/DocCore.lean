@@ -121,7 +121,9 @@ The two-world zero-knowledge game of O24 Section 3.3 on a
 {uses "nizkp_syntax"}[] carrier: a Proveᵦ oracle answering with the real
 prover or the simulator behind the `(x, w) ∈ R` guard, the lazy random
 oracle of {uses "random_oracle_hashes"}[] with a reprogrammable cache,
-and the distinguishing advantage `ZKAdv`.
+and the absolute distinguishing advantage `ZKAdv`. Section 3.3 (p. 26)
+asks for zero knowledge against any adversary. Restricting it to efficient
+adversaries gives a computational specialization.
 :::
 
 :::theorem "runro_lift" (lean := "KVAC.Core.zkROImpl_eq_unifFwd_add, KVAC.Core.runRO_liftM, KVAC.Core.mem_support_runRO_liftM_iff, KVAC.Core.mem_support_runRO_bind, KVAC.Core.mem_support_runRO_pure") (parent := "core_zkproof") (tags := "milestone")
@@ -153,7 +155,7 @@ deferred (issue #101).
 :::definition "trace_extractor" (lean := "KVAC.Core.TraceExtractor, KVAC.Core.TraceExtractor.toKSND, KVAC.Core.KnowledgeSoundWith, KVAC.Core.KnowledgeSound, KVAC.Core.TraceKnowledgeSound, KVAC.Core.KnowledgeSound.of_trace") (parent := "core_zkproof") (tags := "milestone")
 An extractor from the crs, the statement, the proof and the random-oracle
 table, without the adversary's code and coins that the white-box extractor of
-{uses "extraction_game"}[] receives. The simulator of O24 Theorem 5.8 invokes
+{uses "extraction_game"}[] receives. The simulator of Theorem 5.8 invokes
 the extractor inside the anonymity game, where no adversary is in scope, since
 Definition 4.4 fixes the simulator before the adversary, so this is the
 extractor it can call. The map `toKSND` embeds a trace extractor into the
@@ -161,24 +163,59 @@ white-box type, so the printed knowledge-soundness advantage applies to it. The
 lemma `KnowledgeSound.of_trace` states that knowledge soundness with a trace
 extractor implies the §3.3 notion, "there exists an extractor Ext" with
 negligible advantage. Extractors carry no running-time bound, so the converse
-holds as well. The §9 extractor of the algebraic group model is straight-line
-in this sense, but it also reads algebraic representations that the table does
-not hold.
+holds as well, by classical choice
+({bpref "trace_extractor_choice"}[]). The §9 extractor of the algebraic group
+model is straight-line in this sense, but it also reads algebraic
+representations that the table does not hold.
 :::
 
-:::definition "ksnd_simulation_oracle" (lean := "KVAC.Core.SimulationOracle, KVAC.Core.KSNDSimSpec, KVAC.Core.KSNDSimAdversary, KVAC.Core.ksndSimGame, KVAC.Core.KSNDSimAdv, KVAC.Core.Region, KVAC.Core.Region.restrict, KVAC.Core.Region.merge, KVAC.Core.Region.Disjoint, KVAC.Core.Region.Confined, KVAC.Core.TraceExtractor.ConfinedTo, KVAC.Core.ConfinedSystem, KVAC.Core.ZKSimulatorConfinedTo, KVAC.Core.DomainSeparated, KVAC.Core.regionROImpl, KVAC.Core.simulationOracleImpl, KVAC.Core.KSNDSimAdversary.toKSND") (parent := "core_zkproof") (tags := "milestone")
+:::definition "ksnd_simulation_oracle" (lean := "KVAC.Core.SimulationOracle, KVAC.Core.KSNDSimSpec, KVAC.Core.KSNDSimAdversary, KVAC.Core.ksndSimGame, KVAC.Core.KSNDSimAdv, KVAC.Core.Region, KVAC.Core.Region.restrict, KVAC.Core.Region.merge, KVAC.Core.Region.Disjoint, KVAC.Core.Region.Confined, KVAC.Core.TraceExtractor.ConfinedTo, KVAC.Core.ConfinedSystem, KVAC.Core.ZKSimulatorConfinedTo, KVAC.Core.DomainSeparated, KVAC.Core.regionROImpl, KVAC.Core.simulationOracleImpl, KVAC.Core.KSNDSimAdversary.toKSND, KVAC.Core.KSNDSimAdversary.toKSNDIn, KVAC.Core.KSNDSimAdversary.toKSND_eq_toKSNDIn") (parent := "core_zkproof") (tags := "milestone")
 Knowledge soundness of a proof system of {uses "extraction_game"}[] while the
 adversary holds a simulation oracle for other proof systems over the same
-random oracle. This is the property hybrid H3 of O24 Theorem 5.8 uses. The
+random oracle. This is the property hybrid H3 of Theorem 5.8 uses. The
 other proof systems enter as a simulation oracle over the shared cache.
 The extractor is a trace extractor, {uses "trace_extractor"}[]. Domain
-separation is the "different random oracles" of O24 Remark 5.9 within one
-oracle, the mechanism the Remark names and not its requirement. A proof
-system, a simulator or an extractor is confined to a region of the
-random-oracle domain when it reads and writes inside it only. Domain
-separation confines the simulators of the other systems and the system under
-extraction to disjoint regions. The reduction serves the simulation region
-from a local table.
+separation is the "different random oracles" of Remark 5.9 within one
+oracle, the mechanism the Remark names and not its requirement. A computation
+is confined to a region of the random-oracle domain when its run from a table
+equals its run from the restriction of the table to the region, with the part of
+the table outside the region merged back into the final table. Its result and
+its final table inside the region then depend on the restriction only, and every
+final table agrees with the first one outside the region. This is an equation,
+not a record of each access. A proof system or a simulator is confined when each
+of its computations is, and an extractor when it returns the same on a table and
+on its restriction. Domain separation confines the simulators of the other
+systems and the system under extraction to disjoint regions. The reduction
+serves the simulation region from a local table. It can be built from the
+simulation region alone. With a domain-separation record it is the reduction
+at the record's simulation region.
+:::
+
+:::theorem "trace_extractor_choice" (lean := "KVAC.Core.TraceExtractor.choose, KVAC.Core.ksndAdv_choose_le, KVAC.Core.TraceKnowledgeSound.of_knowledgeSound, KVAC.Core.TraceExtractor.choose_confinedTo") (parent := "core_zkproof") (tags := "milestone")
+The converse of `KnowledgeSound.of_trace` of {uses "trace_extractor"}[]. The
+trace extractor `TraceExtractor.choose` returns a witness of the statement
+whenever one exists, selected with `Classical.choice`, and reads neither the
+proof nor the table. Against every adversary and at every security parameter,
+its knowledge-soundness advantage of {uses "extraction_game"}[] is at most that
+of any white-box extractor (`ksndAdv_choose_le`). So a proof system that is
+knowledge sound in the sense of §3.3, "there exists an extractor Ext", is
+knowledge sound with a trace extractor
+(`TraceKnowledgeSound.of_knowledgeSound`), and this extractor is confined to
+every region of {uses "ksnd_simulation_oracle"}[]
+(`TraceExtractor.choose_confinedTo`). The statement is about existence. The
+proof gives no algorithm for turning an efficient white-box extractor into
+an efficient trace extractor. Knowledge soundness stays a property of the one
+extractor that is run: the extractor that returns no witness loses whenever the
+verifier accepts, whatever another extractor of the same proof system does.
+:::
+
+:::proof "trace_extractor_choice"
+An extractor loses a run when the verifier accepts and its output is not a
+witness of the statement. On a statement with a witness the choice extractor
+returns one. So it loses only when the verifier accepts a statement without a
+witness, and there every extractor loses. Hence, run by run, its advantage is
+at most that of any extractor. It does not read the table, so it is confined to
+every region.
 :::
 
 :::theorem "oracle_split" (lean := "KVAC.Core.simulateQ_split_eq_gen, KVAC.Core.simulateQ_split_eq, KVAC.Core.Region.restrict_merge, KVAC.Core.Region.merge_merge_left, KVAC.Core.Region.merge_merge_right, KVAC.Core.Region.restrict_merge_of_disjoint, KVAC.Core.Region.merge_comm_of_disjoint") (parent := "core_zkproof") (tags := "milestone")
@@ -299,7 +336,7 @@ case inside the region apply. Every other point is forwarded, and the case
 outside the region applies.
 :::
 
-:::theorem "domain_separated_game_equality" (lean := "KVAC.Core.Region.Confined.run_empty_of_disjoint, KVAC.Core.ksndSimGame_eq_ksndGame_of_domainSeparated") (parent := "core_zkproof") (tags := "milestone")
+:::theorem "domain_separated_game_equality" (lean := "KVAC.Core.Region.Confined.run_empty_of_disjoint, KVAC.Core.ksndSimGame_eq_ksndGame_of_domainSeparated, KVAC.Core.ksndSimGame_eq_ksndGame_of_confined") (parent := "core_zkproof") (tags := "milestone")
 The two games under domain separation. Regions, confinement, the merge of
 two tables, domain separation, the game with a simulation oracle and its
 reduction are those of {uses "ksnd_simulation_oracle"}[]. The
@@ -315,7 +352,13 @@ game with a simulation oracle, played by an adversary with a trace
 extractor, is the same program as the knowledge-soundness game played by
 the reduction of that adversary, with the trace extractor as its extractor
 (`ksndSimGame_eq_ksndGame_of_domainSeparated`). The equation is between the
-two programs, so the two games also have the same output distribution.
+two programs, so the two games also have the same output distribution. The
+same equation holds at one security parameter with the confinement asked only
+where the game uses it: setup confined to the region of the system under
+extraction, and the simulation oracle, the verifier and the extractor confined
+at every crs that setup can return (`ksndSimGame_eq_ksndGame_of_confined`). A
+system that leaves its region at a crs that setup never returns meets these
+hypotheses; domain separation asks confinement at every crs.
 :::
 
 :::proof "domain_separated_game_equality"
@@ -347,7 +390,7 @@ game, the trace extractor ignores the adversary. What remains is the
 knowledge-soundness game played by the reduction.
 :::
 
-:::theorem "remark_59" (lean := "KVAC.Core.ksndSimAdv_le_ksndAdv_of_domainSeparated") (parent := "core_zkproof") (tags := "milestone")
+:::theorem "remark_59" (lean := "KVAC.Core.ksndSimAdv_le_ksndAdv_of_domainSeparated, KVAC.Core.ksndSimAdv_le_ksndAdv_of_confined") (parent := "core_zkproof") (tags := "milestone")
 *O24 Remark 5.9.* Under domain separation, the advantage in the
 game with a simulation oracle of {uses "ksnd_simulation_oracle"}[] is bounded by the
 knowledge-soundness advantage of {uses "extraction_game"}[] for a reduction.
@@ -358,7 +401,10 @@ system with a region in place of the mismatch. The Remark gives that assertion
 for Schnorr proofs alone and without a proof, while Theorems 5.8 and 5.10 are
 printed for any proof system for a relation containing `R_cmz`. The Remark's own
 requirement, that simulated proofs "cannot be turned into proofs" of the other
-relation, and the Schnorr instance have no formal counterpart.
+relation, and the Schnorr instance have no formal counterpart. The bound also
+holds at one security parameter with confinement asked only at the crs that
+setup can return, for the reduction at the simulation region
+(`ksndSimAdv_le_ksndAdv_of_confined`).
 :::
 
 :::proof "remark_59"
@@ -367,23 +413,24 @@ knowledge-soundness game played by the reduction
 ({uses "domain_separated_game_equality"}[]). The bound follows from this
 equation. Throughout, the shared cache of the game with a
 simulation oracle equals the reduction's local table on the simulation region
-and the cache of {uses "extraction_game"}[] outside it. This holds after
+and the cache of {uses "extraction_game"}[] outside it. With confinement
+asked at the crs that setup can return only, the same argument runs at the crs
+that the game samples, which is one of these. This holds after
 setup: setup starts from the empty cache and is confined to the region of
 the system under extraction, which is disjoint from the simulation region,
 so it leaves the simulation region empty, and the reduction's local table
-starts empty. Each step preserves this, since the simulators of the other
-systems read and write the simulation region only
-({uses "confined_on_merged_table"}[]) and both tables sample fresh points
-uniformly ({uses "random_oracle_on_merged_table"}[]). The verifier and
-the extractor read the region of the system under extraction only, which
-disjointness places outside the simulation region, so on the shared cache
-each computes what it computes on the cache of the knowledge-soundness game.
+starts empty. The simulation oracle preserves the invariant by confinement
+({uses "confined_on_merged_table"}[]). Both tables sample fresh points
+uniformly ({uses "random_oracle_on_merged_table"}[]). The shared and outer
+tables agree on the verifier's region, so confinement gives the same
+verification result and the same final cache there. The extractor has the
+same output distribution on either table by restriction.
 :::
 
-:::theorem "zk_simulation_oracle" (lean := "KVAC.Core.ZKSimSpec, KVAC.Core.ZKSimAdversary, KVAC.Core.zkSimRun, KVAC.Core.ZKSimAdv, KVAC.Core.ZKDomainSeparated, KVAC.Core.zkFwdProveImpl, KVAC.Core.zkSimulationOracleImpl, KVAC.Core.zkRegionROImpl, KVAC.Core.ZKSimAdversary.toZK, KVAC.Core.zkSimAdv_eq_zkAdv_of_domainSeparated") (parent := "core_zkproof") (tags := "milestone")
+:::theorem "zk_simulation_oracle" (lean := "KVAC.Core.ZKSimSpec, KVAC.Core.ZKSimAdversary, KVAC.Core.zkSimRun, KVAC.Core.ZKSimAdv, KVAC.Core.ZKDomainSeparated, KVAC.Core.zkFwdProveImpl, KVAC.Core.zkSimulationOracleImpl, KVAC.Core.zkRegionROImpl, KVAC.Core.ZKSimAdversary.toZK, KVAC.Core.zkSimAdv_eq_zkAdv_of_domainSeparated, KVAC.Core.ZKSimAdversary.toZKIn, KVAC.Core.ZKSimAdversary.toZK_eq_toZKIn, KVAC.Core.zkSimAdv_eq_zkAdv_of_confined") (parent := "core_zkproof") (tags := "milestone")
 Zero knowledge of a proof system while the adversary holds a simulation
 oracle of {uses "ksnd_simulation_oracle"}[] for other proof systems over the
-same random oracle. This is the property hybrid H2 of O24 Theorem 5.8 uses,
+same random oracle. This is the property hybrid H2 of Theorem 5.8 uses,
 since its reduction runs the simulator of one proof system inside the
 zero-knowledge game of another. Domain separation confines the simulators of
 the other systems to one region of the random-oracle domain, and setup, the
@@ -395,7 +442,12 @@ game with a simulation oracle equals the zero-knowledge advantage of
 {uses "zk_game"}[] for a reduction. The reduction forwards each `Prove` query,
 runs the simulators of the other systems on a local table, answers a hash
 query inside the simulation region from that table and forwards every other
-query.
+query. It can be built from the simulation region alone; built with a record,
+it is the reduction at the record's simulation region. The equality also holds
+at one security parameter with confinement asked only where the game uses it:
+setup confined to the region of the proof system, and the simulators of the
+other systems, the prover and the simulator of the proof system confined at
+every crs that setup can return (`zkSimAdv_eq_zkAdv_of_confined`).
 :::
 
 :::proof "zk_simulation_oracle"
@@ -409,10 +461,9 @@ of the first equals the reduction's local table on the simulation region and
 the cache of the second outside it. This holds after setup, which is
 confined to the region of the proof system and so leaves the simulation
 region empty, as the local table is at its start. Each query preserves it.
-The simulators of the other systems read and write the simulation region
-only. The `Prove` oracle, in either world, reads and writes the region of
-the proof system only, which disjointness places outside the simulation
-region. A hash query is answered from the table that holds its point, and
+The other simulators are confined to the simulation region. In either
+world the `Prove` oracle is confined to the disjoint proof-system region.
+A hash query is answered from the table that holds its point, and
 both tables sample fresh points uniformly
 ({uses "zk_simulation_and_random_oracle_on_merged_table"}[]). Both games
 discard the caches at the end, so the adversary's bit has the same
@@ -513,7 +564,7 @@ as `zkROImpl` alone does. So the second equation is the last equation of
 {uses "random_oracle_on_merged_table"}[].
 :::
 
-:::theorem "zk_domain_separated_run_equality" (lean := "KVAC.Core.zkSimRun_eq_zkRun_of_domainSeparated") (parent := "core_zkproof") (tags := "milestone")
+:::theorem "zk_domain_separated_run_equality" (lean := "KVAC.Core.zkSimRun_eq_zkRun_of_domainSeparated, KVAC.Core.zkSimRun_eq_zkRun_of_confined") (parent := "core_zkproof") (tags := "milestone")
 The two runs of the zero-knowledge game under domain separation. Regions and
 confinement are those of {uses "ksnd_simulation_oracle"}[]. The run of the
 zero-knowledge game with a given `Prove` oracle is that of
@@ -526,7 +577,10 @@ system. Then the run with a simulation oracle and this `Prove` oracle is the
 same program as the run of the zero-knowledge game with the same `Prove`
 oracle, played by the reduction of the adversary
 (`zkSimRun_eq_zkRun_of_domainSeparated`). The equation is between the two
-programs, so the two runs also have the same output distribution.
+programs, so the two runs also have the same output distribution. The same
+holds with the confinement of the simulation oracle and of the `Prove` oracle
+asked only at the crs that setup can return, and setup confined to the region
+of the proof system (`zkSimRun_eq_zkRun_of_confined`).
 :::
 
 :::proof "zk_domain_separated_run_equality"
