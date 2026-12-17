@@ -22,6 +22,7 @@ set_option doc.verso true
 set_option pp.rawOnError true
 
 
+set_option maxRecDepth 1024
 #doc (Manual) "Keyed-Verification Anonymous Credentials in Lean" =>
 %%%
 authors := ["The Beneficial AI Foundation"]

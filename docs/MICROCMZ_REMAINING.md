@@ -21,7 +21,19 @@ Branch `microcmz-remaining-statements`, worktree `KVAC-prj/kvac-statements`, fro
 **Theorem 5.8, anonymity (Track CMZ‑A)**
 
 9. Anonymity game, Definition 4.4, `Framework/Anonymity.lean` (node `kvac_anonymity`).
-10. Issuance and presentation simulators of §5.4, and the Theorem 5.8 bound (node `mucmz_anonymity_instance`, the theorem `μCMZ_anonymity` of `Schemes/MicroCMZ/Anonymity/Statements.lean`, with Remark 5.9 as the lemma `ksndSimAdv_le_ksndAdv_of_domainSeparated` of `Core/NIZKP/Composition.lean`, #10). Definition 4.4 is `Framework/Anonymity.lean` (PR #186).
+10. Issuance and presentation simulators of §5.4, and Theorem 5.8 (node `mucmz_anonymity`,
+    without an anchor). The bound at one instance is the theorem `μCMZ_anonymity` of
+    `Schemes/MicroCMZ/Anonymity/Statements.lean` (node `mucmz_anonymity_instance`), with
+    the separation argument for extraction in `ksndSimAdv_le_ksndAdv_of_confined`
+    of `Core/NIZKP/Composition.lean`, #10.
+    The two costed results over the security parameter are
+    `μCMZ_anonymity_secureAgainst` and `μCMZ_anonymity_negligible` of
+    `Schemes/MicroCMZ/Anonymity/Asymptotic.lean` (node `mucmz_anonymity_asymptotic`).
+    All three results assume the confinement and disjointness used by H2 and H3.
+    Both asymptotic results also require security at the fixed crs of each admitted
+    family and inequalities on supplied times. A concrete application needs proofs of
+    these hypotheses, a machine model for the costs and a time bound for the simulator.
+    Definition 4.4 is in `Framework/Anonymity.lean` (PR #186).
 11. The corollary after Theorem 5.2, statistical anonymity of μCMZ[ZKP = Σ] under the hypothesis that Σ is statistically knowledge sound. Needs the Σ instantiation of item 4 and the bound of item 10.
 
 **Theorem 5.10, extractability (Track CMZ‑E)**
