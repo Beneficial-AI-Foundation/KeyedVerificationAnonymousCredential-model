@@ -21,9 +21,9 @@ Branch `microcmz-remaining-statements`, worktree `KVAC-prj/kvac-statements`, fro
 **Theorem 5.8, anonymity (Track CMZ‑A)**
 
 9. Anonymity game, Definition 4.4, `Framework/Anonymity.lean` (node `kvac_anonymity`).
-10. Issuance and presentation simulators of §5.4, and Theorem 5.8 (node `mucmz_anonymity`,
-    without an anchor). The bound at one instance is the theorem `μCMZ_anonymity` of
-    `Schemes/MicroCMZ/Anonymity/Statements.lean` (node `mucmz_anonymity_instance`), with
+10. Issuance and presentation simulators of §5.4, and Theorem 5.8 (node `mucmz_anonymity`),
+    stated as its bound at one instance, the theorem `μCMZ_anonymity` of
+    `Schemes/MicroCMZ/Anonymity/Statements.lean`, with
     the separation argument for extraction in `ksndSimAdv_le_ksndAdv_of_confined`
     of `Core/NIZKP/Composition.lean`, #10.
     The two costed results over the security parameter are

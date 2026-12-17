@@ -11,7 +11,7 @@ import KVAC.Schemes.MicroCMZ.Anonymity.Budgets
 /-!
 # Theorem 5.8 over the security parameter
 
-O24 Theorem 5.8 (§5.4, p. 40) states that μCMZ is anonymous for `n = poly(λ)`
+Theorem 5.8 (§5.4, p. 40) states that μCMZ is anonymous for `n = poly(λ)`
 attributes. The results here are conditional. `μCMZ_anonymity_secureAgainst` covers
 adversary families paired with instances, subject to `EffAnon` and `Inst`.
 `μCMZ_anonymity_negligible` fixes one adversary family of polynomial cost that keeps
@@ -61,7 +61,7 @@ variable (πiu : ∀ lam k, RiuProofSystem (HS lam) (G lam) (F lam) k)
   (πis : ∀ lam, RisProofSystem (HS lam) (G lam) (F lam))
   (πp : ∀ lam k, RpProofSystem (HS lam) (G lam) (F lam) k)
 
-/-- **O24 Theorem 5.8 over the security parameter, without a cost.** Let `A` be any family
+/-- **Theorem 5.8 over the security parameter, without a cost.** Let `A` be any family
 of anonymity adversaries with their instances. If the advantages of the families of the
 reductions `A′`, `D′` and `A″` of `A` at its instances (`anonIuRedFam`, `anonPRedFam` and
 `anonIsRedFam`), each in the game of its proof system, are negligible (`hIu`, `hP` and
@@ -130,7 +130,7 @@ theorem μCMZ_anonymity_negligible_of_reductions
   exact (ENNReal.ofReal_le_ofReal h).trans
     (ENNReal.ofReal_add_le.trans (add_le_add ENNReal.ofReal_add_le ENNReal.ofReal_toReal_le))
 
-/-- **O24 Theorem 5.8 over the security parameter.** The anonymity game of μCMZ with the
+/-- **Theorem 5.8 over the security parameter.** The anonymity game of μCMZ with the
 simulator `μCMZAnonSimulator` of `simIu`, `simP` and `extIs` is secure against the
 efficient families of anonymity adversaries with their instances, `EffAnon` for the cost
 `cost`, whose instances are in the class `Inst`. The hypotheses are `gen lam ≠ 0` and the

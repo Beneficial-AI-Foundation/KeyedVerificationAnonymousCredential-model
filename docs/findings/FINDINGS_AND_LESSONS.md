@@ -22,9 +22,10 @@ The project formalizes in Lean 4 the keyed-verification anonymous credentials of
 - Theorem 5.3 is stated on a branch and postponed until a game in the algebraic group model exists for the scheme with π_is. Its scheme, μCMZ_AT, is stated in two forms. The core without issuance proofs, `μCMZATCore` ([PR 147](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/pull/147)), is the scheme the proof of Theorem 5.11 analyzes, and Theorem 5.11 is stated for it (item A3.1). The scheme with π_is, `μCMZATSyntax` at the oracle carrier ([#183](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/issues/183), [PR 238](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/pull/238)), is the one Theorem 5.3 names. It has its syntax, its correctness and its one-more game, with no security statement yet. The lifting lemma from the core to it, one Adv^zk_cmz.is term, is [#205](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/issues/205), split from the Theorem 5.11 statement of [#182](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/issues/182) for this reason, and open.
 - Lemma 5.4 is stated at n = 1, with the 3-DL reduction built and the proof of its Lean statement assembled over two admitted lemmas, the coupling of the reduction with the real game and the 3/p bound on the Schwartz–Zippel event.
 - Lemma 5.5 is stated. The reduction to n = 1 of Claim 5.7 and the gap-DL reduction of Claim 5.6 are defined, their proofs open.
-- Theorem 5.8 has a proved bound at one instance and a conditional result over the
-  security parameter. The latter uses supplied running times and security hypotheses
-  at fixed credential parameters. The printed theorem remains open.
+- Theorem 5.8 is proved as its bound at one instance, with hypotheses that the printed
+  theorem does not have, and has a conditional result over the security parameter. The
+  latter uses supplied running times and security hypotheses at fixed credential
+  parameters.
 - Theorem 5.10 has its game with Help merged, together with its extractor interface. Its setting is under review, its statement in draft.
 - Theorem 5.11 is stated at n = 1 and for every n, for the core without π_is. Claim 5.14 is proved, with the degenerate probability of its extraction as an extra term (item A1.7). Claims 5.12 and 5.13 are stated with their reductions named and with an extra term each (items A1.4 and A1.8), the proofs open. The bound at n = 1, `agm_omuf_le_n1`, is proved from the three Claims and carries the sum of the three terms.
 

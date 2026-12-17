@@ -178,7 +178,7 @@ structure μCMZRegionsAt (simIu : ∀ n, RiuSimulator HS (πiu n))
   /-- The simulator of `ZKP_cmz.p` is confined to `Pp`. -/
   p_sim : ∀ x : RpStmt G F n, Pp.Confined (simP n H x)
 
-/-- **O24 Theorem 5.8 under hypothesis 3 of the corrected statement** (issue #274,
+/-- **Theorem 5.8 under hypothesis 3 of the corrected statement** (issue #274,
 14 Dec 2026). The conclusion of `μCMZ_anonymity`, with its confinement hypotheses replaced by
 `μCMZRegionsAt` at the credential crs `H`. The theorem follows from `μCMZ_anonymity`, which
 uses seven of the twelve fields: five confinement fields and two disjointness fields. -/
