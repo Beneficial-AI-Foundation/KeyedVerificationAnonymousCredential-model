@@ -113,7 +113,8 @@ def dsP (simIu : ∀ n, RiuSimulator HS (πiu n)) (simP : ∀ n, RpSimulator HS 
 statement `(0, 0, 0, 0)` and the witness `(0, 0)` when every oracle query returns
 a default value (`OracleComp.defaultResult`). A proof system has no designated
 element of its proof type, so `anonIsRedSim` outputs this one when the issuer
-gives no answer. -/
+gives no answer. On no reply this output can only add wins relative to halting, so
+`Adv^ksnd` of `A″` cannot decrease and the H₂–H₃ bound still holds. -/
 noncomputable def defaultRisProof (H : G) : πis.Proof :=
   letI : Inhabited HS.Rng := ⟨(SampleableType.selectElem (β := HS.Rng)).defaultResult⟩
   (πis.prove H (0, 0, 0, 0) (0, 0)).defaultResult
@@ -143,9 +144,10 @@ with `credIssueCoins`, forms `C' = Σᵢ mᵢ•Xᵢ + s•G`, asks the `Prove` 
 `(C', π_iu)`. On an answer `σ'` of the issuer it runs `credIssueUsr₂`. Then it
 runs `D` on the issuer's state, with the `Present` oracle `anonIuRedPresentImpl`
 and the random oracle forwarded, and returns the bit of `D`. It returns `false`
-when `Prove` answers `none`. The issuer, the user's algorithms and `D` run at
-`H`, with their random-oracle queries forwarded to the game, and the crs `crs`
-of the game indexes the `Prove` query only. -/
+when `Prove` answers `none`, which cannot happen under `hφ`: the queried pair is
+in `R_cmz.iu`. The issuer, the user's algorithms and `D` run at `H`, with their
+random-oracle queries forwarded to the game, and the crs `crs` of the game
+indexes the `Prove` query only. -/
 noncomputable def anonIuRed {n : ℕ} (H : G) (sk : Key F n) (pp : Params G n) (m : Fin n → F)
     (φ : Policy F n) (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
     (D : AnonDistinguisher HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer.StA) :
@@ -172,8 +174,10 @@ it samples `(r, r', r⃗)` with `credPresentCoins`, forms `U'`, `C_V`, `C⃗` an
 at `H` with `credPresentElems`, as `credPresentUsr` does, asks the `Prove`
 oracle of the zero-knowledge game of `ZKP_cmz.p` for `π_p` on the statement
 `(U', X, C⃗, Z, φ')` with the witness `(r', r⃗, m)`, and answers
-`(U', C_V, C⃗, π_p)`, or `none` when `Prove` answers `none`. The crs `crs` of
-that game indexes its oracles only. -/
+`(U', C_V, C⃗, π_p)`, or `none` when `Prove` answers `none`, which cannot happen:
+the handler tests `φ' m` first and `credPresentElems` gives the two equations of
+`R_cmz.p`, so the pair is in the relation. The crs `crs` of that game indexes its
+oracles only. -/
 noncomputable def anonPRedSimPresentImpl (simIu : ∀ n, RiuSimulator HS (πiu n)) {n : ℕ}
     (H : G) {secParam : ℕ} (crs : (rpNIZKP HS gen H (πp n)).Crs secParam) (pp : Params G n)
     (m : Fin n → F) (s? : Option (Code G)) :
@@ -197,9 +201,11 @@ noncomputable def anonPRedSimPresentImpl (simIu : ∀ n, RiuSimulator HS (πiu n
 
 /-- The adversary of hybrid H2 of Theorem 5.8 (O24 §5.4, p. 41), in the
 zero-knowledge game of `ZKP_cmz.p` with the simulation oracle
-`riuSimulationOracleP`. `ZKSimAdversary.toZK` with `dsP` makes it the `D′` of
-p. 41. It runs the issuance of `anonIuRed`, with `π_iu` the answer of the
-simulation oracle on the statement `(C', X, φ)` in place of the `Prove` query.
+`riuSimulationOracleP`. `ZKSimAdversary.toZK` with `dsP` makes it correspond to
+the `D′` of the corrected proof (#274), with every random-oracle query outside
+the simulation region forwarded. It runs the issuance of `anonIuRed`, with
+`π_iu` the answer of the simulation oracle on the statement `(C', X, φ)` in
+place of the `Prove` query.
 Then it runs `D` on the issuer's state, with the `Present` oracle
 `anonPRedSimPresentImpl` and the random oracle forwarded, and returns the bit of
 `D`. The issuer, the user's algorithms and `D` run at `H`, with their
@@ -229,14 +235,16 @@ noncomputable def anonPRedSim (simIu : ∀ n, RiuSimulator HS (πiu n)) {n : ℕ
 
 /-- The adversary of hybrid H3 of Theorem 5.8 (O24 §5.4, p. 41), in the
 knowledge-soundness game of `ZKP_cmz.is` with the simulation oracle
-`riuSimulationOracle`. `KSNDSimAdversary.toKSND` with `dsIs` makes it the `A″`
-of p. 41. It runs the issuance of `anonPRedSim` up to the issuer's answer. On an
-answer `(U', V', π_is)` it outputs the statement `(X₀, C' + Xᵣ, U', V')` and
-`π_is`, also when `U' = 0`. When the issuer gives no answer it outputs the
-statement `(0, 0, 0, 0)` and `defaultRisProof`. It takes no distinguisher and
-runs no verifier, since the game verifies its output. The issuer and the user's
-algorithms run at `H`, with their random-oracle queries forwarded to the game,
-and the crs `crs` of the game indexes the query to the simulation oracle only. -/
+`riuSimulationOracle`. `KSNDSimAdversary.toKSND` with `dsIs` makes it correspond
+to the `A″` of the corrected proof (#274), with the region of `ZKP_cmz.p`
+forwarded instead of sampled locally. It runs the issuance of `anonPRedSim` up
+to the issuer's answer. On an answer `(U', V', π_is)` it outputs the statement
+`(X₀, C' + Xᵣ, U', V')` and `π_is`, also when `U' = 0`. When the issuer gives no
+answer it outputs the statement `(0, 0, 0, 0)` and `defaultRisProof`. It takes
+no distinguisher and runs no verifier, since the game verifies its output. The
+issuer and the user's algorithms run at `H`, with their random-oracle queries
+forwarded to the game, and the crs `crs` of the game indexes the query to the
+simulation oracle only. -/
 noncomputable def anonIsRedSim (simIu : ∀ n, RiuSimulator HS (πiu n)) {n : ℕ} (H : G)
     (sk : Key F n) (pp : Params G n) (m : Fin n → F) (φ : Policy F n)
     (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp)) :
