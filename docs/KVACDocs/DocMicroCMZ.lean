@@ -14,6 +14,13 @@ import KVAC.Schemes.MicroCMZ.CredentialGames
 import KVAC.Schemes.MicroCMZ.Anonymity
 import KVAC.Schemes.MicroCMZ.Anonymity.Reductions
 import KVAC.Schemes.MicroCMZ.Anonymity.Statements
+import KVAC.Schemes.MicroCMZ.Anonymity.Hybrids
+import KVAC.Schemes.MicroCMZ.Anonymity.HybridIu
+import KVAC.Schemes.MicroCMZ.Anonymity.HybridP
+import KVAC.Schemes.MicroCMZ.Anonymity.HybridIs
+import KVAC.Schemes.MicroCMZ.Anonymity.Algebra
+import KVAC.Schemes.MicroCMZ.Anonymity.Present
+import KVAC.Schemes.MicroCMZ.Anonymity.Perfect
 import KVAC.Schemes.MicroCMZ.Extractability
 
 import KVAC.Schemes.MicroCMZ.AGMPolynomial
@@ -75,6 +82,35 @@ Files delivered under `KVAC/Schemes/MicroCMZ/`:
   Theorem 5.8, the simulation oracle of hybrid H2 and the domain-separation
   records of hybrids H2 and H3.
 - `Anonymity/Statements.lean` — Section 5.4, the Theorem 5.8 statement.
+- `Anonymity/Hybrids.lean` — Section 5.4, the hybrids H1, H2 and H3 of the proof
+  of Theorem 5.8, and two lemmas: the statements that the user proves at
+  issuance and at a presentation satisfy their relations.
+- `Anonymity/HybridIu.lean` — Section 5.4, the step from H0 to H1 of the proof
+  of Theorem 5.8: the two worlds of the zero-knowledge game of `ZKP_cmz.iu`,
+  played by `A′`, the reduction against zero knowledge of `ZKP_cmz.iu`
+  (§5.4, p. 41), are H0 and H1.
+- `Anonymity/HybridP.lean` — Section 5.4, the step from H1 to H2 of the proof
+  of Theorem 5.8: the two worlds of the zero-knowledge game of `ZKP_cmz.p` with
+  the simulation oracle of `ZKP_cmz.iu`, played by the adversary of hybrid H2,
+  are H1 and H2.
+- `Anonymity/HybridIs.lean` — Section 5.4, the step from H2 to H3 of the proof
+  of Theorem 5.8: each of the two hybrids as one shared prefix, which runs the
+  extractor of `ZKP_cmz.is`, followed by a continuation of its own. The
+  continuations differ only on an event that is at most as likely as a win of
+  `anonIsRedSim`, the reduction against knowledge soundness of `ZKP_cmz.is`
+  (§5.4, p. 41), in the knowledge-soundness game of `ZKP_cmz.is` with the
+  simulation oracle of `ZKP_cmz.iu`. Under the condition of Remark 5.9, the
+  distinguishing advantage between H2 and H3 is at most the term
+  `Adv^ksnd_{ZKP_cmz.is,A″}` of the bound of Theorem 5.8.
+- `Anonymity/Algebra.lean` — Section 5.4, the facts about scalars and group
+  elements on which hybrids H4 and H5 of the proof of Theorem 5.8 rest, and one
+  fact about distributions.
+- `Anonymity/Present.lean` — Section 5.4, one presentation by the user in hybrid
+  H3 and one by the simulator of Theorem 5.8, and the lift of that
+  comparison to every run of the distinguisher.
+- `Anonymity/Perfect.lean` — Section 5.4, hybrid H3 of the proof of Theorem 5.8
+  against the simulated world of the anonymity game: the two have the same
+  output distribution.
 - `Extractability.lean` — Section 5.5, the proof systems at the sampled crs, the
   candidate `Z` and the single-user extraction adversary.
 
@@ -981,15 +1017,11 @@ roots.
 μCMZ anonymity
 :::
 
-*Theorem 5.8.* μCMZ is anonymous (in the sense of *Framework*
-anonymity) given a knowledge-sound ZK proof system. The
-statistical-anonymity variant follows because μCMZ uses honest-verifier
-zero-knowledge presentations with statistically indistinguishable
-simulators.
-
-*TODO (Section 5.4).* Prove Theorem 5.8, stated in `Anonymity/Statements.lean`. Use the
-`SampleableGroup` typeclass (the game-construction variant of the
-prime-order-group typeclass).
+*Theorem 5.8* (§5.4, p. 40) states that μCMZ is anonymous. The Lean theorem
+`μCMZ_anonymity` is the inequality of its proof at one instance: a nonzero crs,
+a key pair, an attribute vector and a predicate that holds of it. That μCMZ
+satisfies the anonymity predicate of *Framework*, and statistical anonymity, are
+not formalized.
 
 :::definition "mucmz_proof_systems_fixed_crs" (lean := "KVAC.Schemes.MicroCMZ.riuNIZKP, KVAC.Schemes.MicroCMZ.risNIZKP, KVAC.Schemes.MicroCMZ.rpNIZKP, KVAC.Schemes.MicroCMZ.riuDecRel, KVAC.Schemes.MicroCMZ.risDecRel, KVAC.Schemes.MicroCMZ.rpDecRel") (parent := "cmz_anonymity") (tags := "milestone")
 The proof system parameters `ZKP_cmz.iu`, `ZKP_cmz.is` and `ZKP_cmz.p` of
@@ -1024,7 +1056,7 @@ The §3.3 simulator of `ZKP_cmz.iu` at the crs `H`
 the reduction of hybrid H2 of Theorem 5.8 (O24 §5.4, p. 41) runs inside the
 zero-knowledge game of `ZKP_cmz.p`. With it, the domain-separation records of
 hybrids H3 and H2, assembled from the region hypotheses of
-{bpref "mucmz_anonymity"}[]. For H3, the record of
+{bpref "mucmz_anonymity_instance"}[]. For H3, the record of
 {uses "ksnd_simulation_oracle"}[] for `ZKP_cmz.is` and the oracle
 {uses "mucmz_remark_59_oracle"}[]: the simulator of `ZKP_cmz.iu` in one region,
 the setup, the verifier and the extractor of `ZKP_cmz.is` in a disjoint one.
@@ -1054,6 +1086,160 @@ answer, or the statement `(0, 0, 0, 0)` and a fixed proof when the issuer gives
 no answer, and `KSNDSimAdversary.toKSND` with the record `dsIs` makes it `A″`.
 :::
 
+:::definition "mucmz_anonymity_hybrids" (lean := "KVAC.Schemes.MicroCMZ.h1Usr₁, KVAC.Schemes.MicroCMZ.realUsr₂, KVAC.Schemes.MicroCMZ.realPres, KVAC.Schemes.MicroCMZ.h2Pres, KVAC.Schemes.MicroCMZ.h3Usr₂, KVAC.Schemes.MicroCMZ.hybridH1, KVAC.Schemes.MicroCMZ.hybridH2, KVAC.Schemes.MicroCMZ.hybridH3") (parent := "cmz_anonymity") (tags := "milestone")
+The hybrids H1, H2 and H3 of the proof of Theorem 5.8 (O24 §5.4, p. 41). Each
+is one run of the anonymity game of {uses "kvac_anonymity"}[] for the
+credential {uses "mucmz_construction"}[], at the crs `H` of the statement and
+from the empty random-oracle table, with the user's two issuance moves and the
+presentation as arguments. The real game H0 takes the honest ones, run against
+the random oracle; `realUsr₂` and `realPres` name its second move and its
+presentation. H1 takes a first move in which the simulator of `ZKP_cmz.iu`
+({uses "mucmz_simulators_extractor"}[]) makes `π_iu` on the statement
+`(C', X, φ)`. H2 takes, in addition, a presentation in which the simulator of
+`ZKP_cmz.p` makes `π_p` on the statement `(U', X, C, Z, φ')`. H3 takes, in
+addition, a second move that checks `U' ≠ 0` and verifies `π_is` as the honest
+one does, then runs the extractor of `ZKP_cmz.is` on the random-oracle table
+saved before the verification. The user keeps the credential only when the
+extractor returns a witness of {uses "ris_relation"}[].
+:::
+
+:::theorem "mucmz_relation_guards" (lean := "KVAC.Schemes.MicroCMZ.rpRel_present, KVAC.Schemes.MicroCMZ.riuRel_issue") (parent := "cmz_anonymity") (tags := "milestone")
+The statement and the witness of each of the user's two proofs in
+{bpref "mucmz_construction"}[] satisfy the relation of that proof. At
+issuance, let `C' = Σᵢ mᵢ•Xᵢ + s•G` and let `φ` hold of `m`. Then the statement
+`(C', X, φ)` and the witness `(m, s)` satisfy {uses "riu_relation"}[]. At a
+presentation, let `(U, V)` be any credential, a valid MAC code or not, let
+`(r, r', r⃗)` be the coins, and let `φ'` hold of `m`. With `U' = r•U`,
+`Cᵢ = mᵢ•U' + rᵢ•G` and `Z = Σᵢ rᵢ•Xᵢ − r'•H`, the statement
+`(U', X, C, Z, φ')` and the witness `(r', r⃗, m)` satisfy
+{uses "rp_relation"}[]. The `Prove` oracle of {bpref "zk_game"}[] answers
+behind the guard `(x, w) ∈ R`, and these are the pairs that the reductions of
+{bpref "mucmz_anonymity_reductions"}[] send to it.
+:::
+
+:::proof "mucmz_relation_guards"
+Each relation is a conjunction of group equations and the predicate. The
+equations hold by the definition of the elements, and the predicate holds by
+hypothesis.
+:::
+
+:::theorem "mucmz_anonymity_h0_h1" (lean := "KVAC.Schemes.MicroCMZ.anonPresentImpl_snd_invariant, KVAC.Schemes.MicroCMZ.handler_snd_invariant, KVAC.Schemes.MicroCMZ.anonIuRedPresentImpl_run, KVAC.Schemes.MicroCMZ.simulateQ_anonIuRedPresentImpl_run', KVAC.Schemes.MicroCMZ.anonGameReal_eq_anonGameRun, KVAC.Schemes.MicroCMZ.zkGameReal_anonIuRed, KVAC.Schemes.MicroCMZ.zkGameSim_anonIuRed, KVAC.Schemes.MicroCMZ.advantage_H0_H1") (parent := "cmz_anonymity") (tags := "milestone")
+The step from H0 to H1 of the proof of Theorem 5.8 (O24 §5.4, p. 41). Fix a
+crs `H`, keys `sk` and `pp`, an issuer, a distinguisher, an attribute vector
+`m` and a predicate `φ` with `φ m = true`, and let `A′` be the reduction
+against zero knowledge of `ZKP_cmz.iu` of {uses "mucmz_anonymity_reductions"}[]. Then the real world of the
+zero-knowledge game of {uses "zk_game"}[] for `ZKP_cmz.iu`, played by `A′`, is
+the real anonymity game H0 of {uses "kvac_anonymity"}[] from the empty
+random-oracle table. The simulated world of that game, with any simulator of
+`ZKP_cmz.iu`, is the hybrid H1 of {uses "mucmz_anonymity_hybrids"}[] with that
+simulator. Both are equalities of programs. So the distinguishing advantage
+between H0 and H1 equals the zero-knowledge advantage of `A′` against
+`ZKP_cmz.iu`. The statements take no hypothesis on the regions of the random
+oracle: `A′` forwards every random-oracle query to the zero-knowledge game,
+and each game runs on one table. The paper says that an adversary `A′` against
+`ZKP_cmz.iu` can be built and does not write it out.
+:::
+
+:::proof "mucmz_anonymity_h0_h1"
+The setup of `ZKP_cmz.iu` returns `H` and makes no random-oracle query, so the
+zero-knowledge game runs `A′` at the crs `H` from the empty table. The two
+sides of each equality then run the same issuance steps in the same order.
+`A′` sends the statement `(C', X, φ)` and the witness `(m, s)` to the `Prove`
+oracle. By {uses "mucmz_relation_guards"}[] the pair is in `R_cmz.iu`, so the
+oracle answers with a proof: the prover's in the real world, the simulator's
+in the simulated world. After issuance the distinguisher runs. In the
+zero-knowledge game it runs under two handler layers: the `Present` oracle of
+`A′` with the forwarded random oracle, and below them the handlers of that
+game. In H0 and in H1 it runs under the handlers of the anonymity game, whose
+state is the random-oracle table and the stored credential, if any. A query to
+those handlers leaves the stored credential as it was, so the stored
+credential can be removed from the state. The two handlers then give the same
+result on every query, and so on every run of the distinguisher. The equality
+of the advantages follows from the two equalities of programs.
+:::
+
+:::theorem "mucmz_anonymity_h1_h2" (lean := "KVAC.Schemes.MicroCMZ.anonPRedSimPresentImpl_run_real, KVAC.Schemes.MicroCMZ.anonPRedSimPresentImpl_run_sim, KVAC.Schemes.MicroCMZ.simulateQ_anonPRedSimPresentImpl_run', KVAC.Schemes.MicroCMZ.zkSimRun_real_anonPRedSim, KVAC.Schemes.MicroCMZ.zkSimRun_sim_anonPRedSim, KVAC.Schemes.MicroCMZ.advantage_H1_H2") (parent := "cmz_anonymity") (tags := "milestone")
+The step from H1 to H2 of the proof of Theorem 5.8 (O24 §5.4, p. 41). Fix a
+crs `H`, keys `sk` and `pp`, an issuer, a distinguisher, an attribute vector
+`m`, a predicate `φ` and a simulator of `ZKP_cmz.iu`. Let the adversary of
+hybrid H2 of {uses "mucmz_anonymity_reductions"}[] play the zero-knowledge
+game of {uses "zk_simulation_oracle"}[] for `ZKP_cmz.p`, with the simulation
+oracle of {uses "mucmz_domain_separation"}[]. Then the real world of that
+game is the hybrid H1 of {uses "mucmz_anonymity_hybrids"}[], and its simulated
+world, with any simulator of `ZKP_cmz.p`, is the hybrid H2 with that
+simulator. Both are equalities of programs and take no hypothesis; the
+predicate `φ` need not hold of `m`. Suppose further that the simulator of
+`ZKP_cmz.iu` is confined to one region of the random-oracle domain, and
+`ZKP_cmz.p` with its simulator to a disjoint one, the hypotheses of the
+record `dsP`. Then the distinguishing advantage between H1 and H2 equals the
+zero-knowledge advantage against `ZKP_cmz.p` of `D′`, the adversary of
+hybrid H2 made into an adversary of the zero-knowledge game with `dsP`.
+:::
+
+:::proof "mucmz_anonymity_h1_h2"
+The setup of `ZKP_cmz.p` returns `H` and makes no random-oracle query, so the
+game runs the adversary at the crs `H` from the empty table, on one table that
+the `Prove` oracle, the simulation oracle and the random oracle share. The two
+sides of each equality then run the same issuance steps in the same order.
+The adversary takes `π_iu` from the simulation oracle, which runs the
+simulator of `ZKP_cmz.iu` on that table, as the first move of H1 and H2 does.
+After issuance the distinguisher runs. In the game it runs under two handler
+layers: the `Present` oracle of the adversary with the forwarded random
+oracle, and below them the handlers of the game. In H1 and H2 it runs under
+the handlers of the anonymity game. On a `Present` query with a stored
+credential and a predicate that holds of `m`, the adversary sends the
+statement and the witness of the presentation to the `Prove` oracle, and by
+{uses "mucmz_relation_guards"}[] the pair is in `R_cmz.p`. So the oracle
+answers with the prover's proof in the real world and with the simulator's
+in the simulated world, as the presentations of H1 and H2 do. A query to the
+handlers of the anonymity game leaves the stored credential as it was
+({uses "mucmz_anonymity_h0_h1"}[]), so it can be removed from the state, and
+the two handlers give the same result on every query, and so on every run of
+the distinguisher. By the two equalities of programs, the distinguishing
+advantage between H1 and H2 is the zero-knowledge advantage with the
+simulation oracle, and {uses "zk_simulation_oracle"}[] equates it with the
+zero-knowledge advantage of `D′`.
+:::
+
+:::theorem "mucmz_anonymity_h2_h3" (lean := "KVAC.Schemes.MicroCMZ.advantage_H2_H3") (parent := "cmz_anonymity") (tags := "milestone")
+The step from H2 to H3 of the proof of Theorem 5.8 (O24 §5.4, p. 41). Fix a
+crs `H`, keys `sk` and `pp`, an attribute vector `m`, a predicate `φ`, the
+simulators and the extractor of {uses "mucmz_simulators_extractor"}[], an
+issuer and a distinguisher. Suppose that the simulator of `ZKP_cmz.iu` is
+confined to one region of the random oracle, that `ZKP_cmz.is` and its
+extractor are confined to a second region, and that the two regions are
+disjoint: the condition of Remark 5.9 as the region predicates of
+{uses "ksnd_simulation_oracle"}[]. Then the distinguishing advantage between
+the hybrids H2 and H3 of {uses "mucmz_anonymity_hybrids"}[] is at most the
+knowledge-soundness advantage `Adv^ksnd_{ZKP_cmz.is,A″}` of
+{uses "extraction_game"}[]. Here `A″` is the reduction of
+{uses "mucmz_anonymity_reductions"}[] with the record `dsIs` of
+{uses "mucmz_domain_separation"}[]. This is the third term of the bound of
+{bpref "mucmz_anonymity_instance"}[]. The distinguishing advantage is the absolute
+difference of the probabilities that H2 and H3 output `true`. The paper
+writes the step as the one-sided bound
+`Adv^{H3}_{A,D} ≥ Adv^{H2}_{A,D} − Adv^ksnd_{ZKP_cmz.is,A″}`. The statement
+takes no hypothesis on the generator, the crs, the keys or the predicate.
+:::
+
+:::proof "mucmz_anonymity_h2_h3"
+Up to the verification of `π_is`, H2 and H3 run the same issuance, so each is
+one shared prefix followed by a continuation of its own. After an accepted
+`π_is` the prefix also runs the extractor of `ZKP_cmz.is`. H2 does not use its
+result, and this draw leaves the distribution of H2 as it was. The two
+continuations have the same distribution unless the verifier accepted and the
+extractor returned no witness of {uses "ris_relation"}[]. So the
+distinguishing advantage is at most the probability of this event. The
+adversary of hybrid H3, in the knowledge-soundness game with the simulation
+oracle {uses "mucmz_remark_59_oracle"}[], runs the same issuance steps and
+outputs the statement and the proof `π_is` of the issuer's answer. When the
+issuer gives no answer, or `U' = 0`, the event does not hold, and the game may
+still be won. Otherwise the event holds exactly when the game is won. So the
+event is at most as likely as a win of that adversary, and
+{uses "remark_59"}[] bounds this probability by the knowledge-soundness
+advantage of `A″`.
+:::
+
 :::definition "mucmz_anonymity_simulator" (lean := "KVAC.Schemes.MicroCMZ.μCMZSimState, KVAC.Schemes.MicroCMZ.μCMZAnonSimulator") (parent := "cmz_anonymity") (tags := "milestone")
 The simulator `Sim = (Sim.I, Sim.P)` of {uses "kvac_anonymity"}[] that the
 proof of O24 Theorem 5.8 (§5.4, p. 40) builds for the credential
@@ -1066,8 +1252,139 @@ simulates `π_p`. The term `u'•Xᵣ` and the nonzero `U'` are errata items 15
 and 14 of issue #149.
 :::
 
-:::theorem "mucmz_anonymity" (lean := "KVAC.Schemes.MicroCMZ.μCMZ_anonymity") (parent := "cmz_anonymity") (tags := "paper, O24 Thm 5.8")
-*O24 Theorem 5.8.* Fix a generator `gen ≠ 0`, a crs `H ≠ 0`, keys in the
+:::theorem "mucmz_anonymity_algebra" (lean := "KVAC.Schemes.MicroCMZ.smul_bijective_of_ne_zero, KVAC.Schemes.MicroCMZ.extract_unblind_eq, KVAC.Schemes.MicroCMZ.pedersen_bij, KVAC.Schemes.MicroCMZ.evalDist_bind_uniform_bijective") (parent := "cmz_anonymity") (tags := "milestone")
+The facts about scalars and group elements on which hybrids H4 and H5 of the
+proof of Theorem 5.8 rest (§5.4, p. 41), for the credential
+{uses "mucmz_construction"}[] over the base MAC {uses "mucmz_base_mac"}[], and
+one fact about distributions. Let `G ≠ 0` be the generator and `H ≠ 0` the
+crs, and let the key `(x₀, xᵣ, x)` have the public parameters `X₀ = x₀•H`,
+`Xᵣ = xᵣ•G` and `Xᵢ = xᵢ•G`. For every `g ≠ 0`, the map `a ↦ a•g` is a
+bijection from the scalars to the group. If `x₀•H = x₀'•H`, then `x₀ = x₀'`.
+So the scalar that the extractor of hybrid H3 returns for `X₀` is the key's
+`x₀`. Let `C' = Σᵢ mᵢ•Xᵢ + s•G` be the user's commitment, and let `(x₀', u)` be
+a witness of {uses "ris_relation"}[] for the statement `(X₀, C' + Xᵣ, U', V')`.
+Then `V' − s•U' = (x₀ + xᵣ + Σᵢ xᵢmᵢ)•U'`. So the unblinded pair
+`(U', V' − s•U')` satisfies the MAC equation of the key on `m`. For every `m`
+and all bases `X`, the map `s ↦ Σᵢ mᵢ•Xᵢ + s•G` is a bijection from the scalars
+to the group. So the commitment of a uniform `s` is uniform, as is the `C'` of
+{bpref "mucmz_anonymity_simulator"}[]. The fact about distributions holds for
+every probabilistic computation of VCV-io. A uniform sample sent through a
+bijection and given to a continuation has the distribution of a uniform sample
+of the target type given to that continuation.
+:::
+
+:::proof "mucmz_anonymity_algebra"
+The group is simple, so the multiples of a nonzero `g` are the whole group,
+and the scalar action on a nonzero element is injective. This gives the first
+two facts. For the third, the relation gives `U' = u•G`, `X₀ = x₀'•H` and
+`V' = x₀'•U' + u•(C' + Xᵣ)`. The second fact gives `x₀' = x₀`, and the
+equation follows by module algebra over `G`. The fourth is a translation after
+the bijection `s ↦ s•G`. The fact about distributions is the VCV-io fact that
+the image of a uniform sample under a bijection is uniform.
+:::
+
+:::theorem "mucmz_anonymity_presentation" (lean := "KVAC.Schemes.MicroCMZ.anonDistImpl, KVAC.Schemes.MicroCMZ.present_evalDist_congr, KVAC.Schemes.MicroCMZ.present_evalDist_congr_none, KVAC.Schemes.MicroCMZ.present_dist_eq, KVAC.Schemes.MicroCMZ.present_lift_eq") (parent := "cmz_anonymity") (tags := "milestone")
+One presentation in the last hybrids of the proof of Theorem 5.8 (O24 §5.4,
+p. 41), by the user and by the simulator, for the credential
+{uses "mucmz_construction"}[], and its lift to the distinguisher. Let `G ≠ 0`
+be the generator and `H ≠ 0` the crs, and let the key `(x₀, xᵣ, x)` have the
+public parameters `X₀ = x₀•H`, `Xᵣ = xᵣ•G` and `Xᵢ = xᵢ•G`. Let `(U, V)` be a
+credential with `U ≠ 0` and `V = (x₀ + xᵣ + Σᵢ xᵢmᵢ)•U`, that is, a valid MAC
+code on `m`. Then two presentations have the same distribution over the pair
+of the presentation and the next random-oracle table, from every table, at
+every predicate `φ'` and for every `C'`. The first is the presentation of
+hybrid H3 ({uses "mucmz_anonymity_hybrids"}[]) on the credential `(U, V)`. The
+second is `Sim.P` of {uses "mucmz_anonymity_simulator"}[] on the state
+`(pp, C', x₀)`. The predicate `φ'` need not hold of `m`.
+
+The equality lifts to the distinguisher of {uses "kvac_anonymity"}[], which
+runs under the `Present` oracle and the random oracle. From every table, the
+distinguisher has the same output distribution with the first presentation and
+the stored credential `(U, V)` as with the second presentation and the stored
+state `(pp, C', x₀)`. The lift holds for every credential system. Suppose that
+two presentation procedures have the same distribution over the presentation
+and the next table at two stored states, from every table and at every
+predicate that `m` satisfies. Then every distinguisher has the same output
+distribution under the two procedures, run from these stored states. When
+neither side stores a state, the `Present` oracle answers `none` on both
+sides, and every distinguisher has the same output distribution, for all
+presentation procedures.
+:::
+
+:::proof "mucmz_anonymity_presentation"
+Write `U = u•G` with `u ≠ 0`, by {uses "mucmz_anonymity_algebra"}[]. The
+presentation of H3 samples `r ≠ 0`, `r'` and `r⃗`. It sets `U' = r•U`,
+`C_V = r•V + r'•H`, `Cᵢ = mᵢ•U' + rᵢ•G` and `Z = Σᵢ rᵢ•Xᵢ − r'•H`. The simulator
+samples `u' ≠ 0`, `C_V` and `γ`. It sets `U' = u'•G`, `Cᵢ = γᵢ•G` and
+`Z = x₀•U' + u'•Xᵣ + Σᵢ γᵢ•Xᵢ − C_V`. Both then run the simulator of
+`ZKP_cmz.p` on the statement `(U', X, C, Z, φ')` from the same table. Three
+changes of variables, one sample at a time, send the coins of the first to
+those of the second: `u' = r·u`, a bijection of the nonzero scalars;
+`C_V = r•V + r'•H`, a bijection from the scalars to the group in `r'`, since
+`H ≠ 0`; and `γᵢ = mᵢ·u' + rᵢ`, a shift. Under them the two values of `Z` are
+equal, by the MAC equation and the equations `Xᵣ = xᵣ•G` and `Xᵢ = xᵢ•G`.
+
+For the lift, a query to the two oracles leaves the stored state as it was
+({uses "mucmz_anonymity_h0_h1"}[]), so the stored state can be removed from
+the state of the handlers. On every query from every table, the two handlers
+then have the same distribution over the answer and the next table. For a
+`Present` query this is the equality above, or both answer `none`. For a
+random-oracle query both run the same random oracle. A VCV-io fact then gives
+the equality for every run of the distinguisher.
+:::
+
+:::theorem "mucmz_anonymity_h3_sim" (lean := "KVAC.Schemes.MicroCMZ.hybridH3_eq_anonGameSim") (parent := "cmz_anonymity") (tags := "milestone")
+Hybrid H3 of the proof of Theorem 5.8 against the simulated world (O24 §5.4,
+pp. 41 to 42), for the credential {uses "mucmz_construction"}[]. Let `G ≠ 0`
+be the generator and `H ≠ 0` the crs, and let the key `(x₀, xᵣ, x)` have the
+public parameters `X₀ = x₀•H`, `Xᵣ = xᵣ•G` and `Xᵢ = xᵢ•G`. Then, for every
+attribute vector `m`, every predicate `φ`, every issuer and every
+distinguisher, two games have the same output distribution, both from the
+empty random-oracle table. The first is hybrid H3 of
+{uses "mucmz_anonymity_hybrids"}[]. The second is the simulated world of
+{uses "kvac_anonymity"}[] with the simulator
+{uses "mucmz_anonymity_simulator"}[]. The predicate `φ` need not hold of `m`,
+and the statement takes no hypothesis on the regions of the random oracle.
+The paper passes from H3 to the simulated interaction through the hybrids H4
+and H5, each with equal output distributions, and then says that the last hybrid is the simulated
+interaction. The statement here is the composition of these steps. H4 and H5
+are not defined as games of their own.
+:::
+
+:::proof "mucmz_anonymity_h3_sim"
+In H3 the user samples `s` and sends `C' = Σᵢ mᵢ•Xᵢ + s•G`. The simulator sends
+a uniform `C'`. Once `C'` is fixed, the two games run the same issuance, from
+the table that the issuer's preparation leaves. The simulator of `ZKP_cmz.iu`
+makes `π_iu` for `(C', X, φ)`, and the issuer answers. The user side makes
+three checks on an answer `(U', V', π_is)`: `U' ≠ 0`, the verifier accepts
+`π_is` on `(X₀, C' + Xᵣ, U', V')`, and the extractor of `ZKP_cmz.is` returns a
+witness `(x₀', u)` of {uses "ris_relation"}[] for that statement. So each game
+is the preparation, the draw of `s` or of `C'`, this common issuance, and
+then a run of the distinguisher.
+
+Fix `s` and a result that the common issuance can return at the commitment of
+`s`. If the issuer gave no answer or a check failed, neither game stores a
+state, and the distinguisher has the same output distribution in both, by the
+last fact of {uses "mucmz_anonymity_presentation"}[]. Otherwise H3 samples
+`r ≠ 0` and stores the credential `(r•U', r•(V' − s•U'))`, and the simulator
+stores `(pp, C', x₀')`. By {uses "mucmz_anonymity_algebra"}[], `x₀' = x₀` and
+`V' − s•U' = (x₀ + xᵣ + Σᵢ xᵢmᵢ)•U'`. So the stored credential is a valid MAC
+code on `m`, and `r•U' ≠ 0`. By the lift of
+{bpref "mucmz_anonymity_presentation"}[], the distinguisher has the same
+output distribution in both games, for every `r ≠ 0`. That lift needs a
+credential with `U ≠ 0`. So the two runs of the distinguisher are compared
+only at the results that the common issuance can return, and only at `r ≠ 0`.
+
+After this, `s` occurs only in its commitment. By
+{bpref "mucmz_anonymity_algebra"}[], the map `s ↦ Σᵢ mᵢ•Xᵢ + s•G` is a
+bijection from the scalars to the group, and a uniform sample sent through a
+bijection and given to a continuation has the distribution of a uniform
+sample of the target type given to it. So the draw of `s` can be replaced by
+the draw of `C'`, which gives the simulated world.
+:::
+
+:::theorem "mucmz_anonymity_instance" (lean := "KVAC.Schemes.MicroCMZ.μCMZ_anonymity") (parent := "cmz_anonymity") (tags := "milestone")
+The bound of Theorem 5.8 (§5.4, p. 40) at one instance. Fix a generator `gen ≠ 0`, a crs `H ≠ 0`, keys in the
 support of key generation, an attribute vector and a predicate holding of it.
 The anonymity advantage {uses "kvac_anonymity"}[] of μCMZ
 ({uses "mucmz_construction"}[]) from the empty random-oracle table with respect
@@ -1092,7 +1409,7 @@ takes the condition as hypotheses because the printed proof relies on Remark
 5.9 in H₁→H₂ and H₂→H₃, while the printed statement omits that condition.
 :::
 
-:::proof "mucmz_anonymity"
+:::proof "mucmz_anonymity_instance"
 The hybrid argument of §5.4, pp. 40 to 41. H1 and H2 replace `π_iu` and
 `π_p` by simulated proofs, charged to zero knowledge of `ZKP_cmz.iu` and
 `ZKP_cmz.p`. The reduction of H2 runs the simulator of `ZKP_cmz.iu` inside the
@@ -1103,9 +1420,35 @@ knowledge of `ZKP_cmz.p`.
 H3 extracts `(x₀, u)` from `π_is` in the game with a simulation oracle for
 `ZKP_cmz.iu`, {uses "mucmz_remark_59_oracle"}[], and {uses "remark_59"}[]
 reduces that advantage to the printed knowledge-soundness term. H4 and H5
-replace the commitment and the presentation elements by uniform ones, at no
-cost by the perfect hiding of Pedersen commitments and the rerandomization of
-the MAC code.
+replace the commitment and the presentation elements by uniform ones, with
+equal output distributions by the perfect hiding of Pedersen commitments and
+the rerandomization of the MAC code.
+Each step has a node of its own: the step from H0 to H1 is
+{uses "mucmz_anonymity_h0_h1"}[], the step from H1 to H2 is
+{uses "mucmz_anonymity_h1_h2"}[], the step from H2 to H3 is
+{uses "mucmz_anonymity_h2_h3"}[], and the step from H3 to the simulated world
+is {uses "mucmz_anonymity_h3_sim"}[]. The last step is the composition of the
+steps through H4 and H5: H3 and the simulated world have the same output
+distribution. By the triangle inequality for the distinguishing advantage, the
+anonymity advantage is at most the sum of the bounds of the first three steps,
+and the last step adds nothing.
+:::
+
+:::theorem "mucmz_anonymity" (parent := "cmz_anonymity") (tags := "paper, O24 Thm 5.8") (effort := "large") (priority := "medium")
+*O24 Theorem 5.8.* If ZKP is a proof system for a relation `R ⊇ R_cmz`
+({uses "zk_arguments"}[]), then μCMZ ({uses "mucmz_construction"}[]) is
+anonymous in the sense of {uses "kvac_anonymity"}[] for `n = poly(λ)`
+attributes, with the anonymity advantage at most
+`Adv^zk_{ZKP_cmz.iu,A′} + Adv^zk_{ZKP_cmz.p,D′} + Adv^ksnd_{ZKP_cmz.is,A″}`.
+:::
+
+:::proof "mucmz_anonymity"
+The bound at each instance is {uses "mucmz_anonymity_instance"}[], under the
+condition of Remark 5.9 as hypotheses and for `R_cmz.is` exactly. The
+conclusion that μCMZ is anonymous needs, in addition, that the reductions
+`A′`, `D′` and `A″` run in polynomial time, so that the negligible advantages
+of the proof systems apply to them, and the bound over a family of instances
+indexed by `λ`.
 :::
 
 # Extractability (Section 5.5)

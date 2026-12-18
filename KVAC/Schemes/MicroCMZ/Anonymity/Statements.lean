@@ -4,6 +4,10 @@ Released under MIT license as described in the file LICENSE.
 Authors: Christiano Braga
 -/
 import KVAC.Schemes.MicroCMZ.Anonymity.Reductions
+import KVAC.Schemes.MicroCMZ.Anonymity.HybridIu
+import KVAC.Schemes.MicroCMZ.Anonymity.HybridP
+import KVAC.Schemes.MicroCMZ.Anonymity.HybridIs
+import KVAC.Schemes.MicroCMZ.Anonymity.Perfect
 
 /-!
 # Theorem 5.8 for μCMZ (O24 §5.4)
@@ -76,6 +80,18 @@ theorem μCMZ_anonymity (simIu : ∀ n, RiuSimulator HS (πiu n))
           ((anonIsRedSim HS gen πiu πis πp simIu H sk pp m φ issuer).toKSND
             (dsIs HS gen πiu πis simIu extIs H Piu Pis hiuSim his hext hiu_is))
           (risDecRel HS gen H πis) secParam).toReal := by
-  sorry
+  have h0 := advantage_H0_H1 HS gen πiu πis πp simIu (secParam := secParam) H sk pp m φ hφ
+    issuer D
+  have h1 := advantage_H1_H2 HS gen πiu πis πp simIu simP (secParam := secParam) H sk pp m φ
+    issuer D Piu Pp hiuSim hp hpSim hiu_p
+  have h2 := advantage_H2_H3 HS gen πiu πis πp simIu simP extIs (secParam := secParam) H sk pp
+    m φ issuer D Piu Pis hiuSim his hext hiu_is
+  have h3 := hybridH3_eq_anonGameSim HS gen πiu πis πp simIu simP extIs (secParam := secParam)
+    H sk pp m φ issuer D hgen hH hkeys
+  rw [← h0, ← h1]
+  refine (ProbComp.boolDistAdvantage_triangle _ _ _).trans
+    (add_le_add (ProbComp.boolDistAdvantage_triangle _ _ _) (le_of_eq_of_le ?_ h2))
+  unfold ProbComp.boolDistAdvantage
+  simp only [probOutput_def, h3]
 
 end KVAC.Schemes.MicroCMZ
