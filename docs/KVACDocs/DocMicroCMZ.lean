@@ -89,8 +89,8 @@ Files delivered under `KVAC/Schemes/MicroCMZ/`:
   Theorem 5.8, the simulation oracle of hybrid H2 and the domain-separation
   records of hybrids H2 and H3.
 - `Anonymity/Statements.lean` — Section 5.4, the bound of Theorem 5.8 at one
-  instance, and the theorem under hypothesis 3 of the corrected statement posted on
-  issue #274.
+  instance, and the same bound under a weaker form of hypothesis 3 of the
+  corrected statement on issue #274, expressed via `Region.Confined`.
 - `Anonymity/Cost.lean` — Section 5.4, the families over the security parameter on
   which Theorem 5.8 is read asymptotically: the query kinds that budgets count, the
   adversaries with their nonzero crs, the four games, the efficiency classes, the
@@ -1051,9 +1051,10 @@ roots.
 a key pair, an attribute vector and a predicate that holds of it. The results
 over the security parameter derive a negligible anonymity advantage from
 hypotheses that no concrete proof system or machine model discharges yet. The
-paper node of Theorem 5.8 has no anchor and rests on both. That μCMZ satisfies
-the anonymity predicate of *Framework* without these hypotheses, and statistical
-anonymity, are not formalized.
+paper node of Theorem 5.8 anchors `μCMZ_anonymity`. The results over the security
+parameter have their own milestone. The anonymity predicate of *Framework*
+without these extra hypotheses and the statistical anonymity corollary both
+remain open for μCMZ.
 
 :::definition "mucmz_proof_systems_fixed_crs" (lean := "KVAC.Schemes.MicroCMZ.riuNIZKP, KVAC.Schemes.MicroCMZ.risNIZKP, KVAC.Schemes.MicroCMZ.rpNIZKP, KVAC.Schemes.MicroCMZ.riuDecRel, KVAC.Schemes.MicroCMZ.risDecRel, KVAC.Schemes.MicroCMZ.rpDecRel") (parent := "cmz_anonymity") (tags := "milestone")
 The proof system parameters `ZKP_cmz.iu`, `ZKP_cmz.is` and `ZKP_cmz.p` of
@@ -1456,15 +1457,22 @@ verifier of `ZKP_cmz.is` and its extractor to a region `Pis`, the prover and the
 simulator of `ZKP_cmz.p` to a region `Pp`, and `Piu` is disjoint from `Pis` and
 from `Pp`. Nothing is asked of the prover or the verifier of `ZKP_cmz.iu`, the
 prover of `ZKP_cmz.is`, the verifier of `ZKP_cmz.p`, or of `Pis` against `Pp`:
-no step of the proof uses them. Hypothesis 3 of the corrected statement, which
-asks them, is {bpref "mucmz_anonymity_regions_at"}[]. The domain-separation
+no step of the proof uses them. {bpref "mucmz_anonymity_regions_at"}[] states
+hypothesis 3 of the corrected statement, which asks them, in the form of
+`Region.Confined`: a condition on what each algorithm returns and leaves in the
+table, not on which points it reads. The domain-separation
 records of {uses "mucmz_domain_separation"}[], which ask confinement at every
 crs, imply the hypotheses.
 The printed theorem has no such hypothesis and is stated for any proof
 system for a relation containing `R_cmz`, while its proof needs a condition
-of the kind that the Remark describes, in the direction of H2 and H3. The
-Remark treats the mirror case of Theorem 5.10 and asserts, without proof, that
-knowledge soundness suffices for Schnorr proofs. The Lean proof assumes the
+of the kind that the Remark describes, in the direction of H2 and H3. Remark
+5.9 discusses the opposite direction: extracting from `π_iu` after simulated
+`π_is`, as in the proof of Theorem 5.10, and names two ways to rule out that a
+simulated proof of one relation is reused as a proof of another: simulation
+extractability, or separate setup strings or random oracles per proof type;
+hypothesis 3 of the corrected statement is the second. The Remark asserts,
+without proof, that knowledge soundness suffices for Schnorr proofs.
+The Lean proof assumes the
 confinement and disjointness conditions above. It takes the three relations exactly, and
 {bpref "mucmz_anonymity_relation_inclusion"}[] compares this with the printed
 `R ⊇ R_cmz`. The three advantages are taken at the crs `H` that the setup of each
@@ -1480,8 +1488,9 @@ The hybrid argument of §5.4, pp. 40 to 41. H1 and H2 replace `π_iu` and
 `π_p` by simulated proofs, charged to zero knowledge of `ZKP_cmz.iu` and
 `ZKP_cmz.p`. The reduction of H2 runs the simulator of `ZKP_cmz.iu` inside the
 zero-knowledge game of `ZKP_cmz.p`, as a simulation oracle, and under the
-confinement and disjointness hypotheses at `H`, {uses "zk_simulation_oracle"}[]
-equates that advantage with plain zero knowledge of `ZKP_cmz.p`.
+confinement hypotheses at `H` and the disjointness of `Piu` and `Pp`,
+{uses "zk_simulation_oracle"}[] equates that advantage with plain zero knowledge
+of `ZKP_cmz.p`.
 H3 extracts `(x₀, u)` from `π_is` in the game with a simulation oracle for
 `ZKP_cmz.iu`, {uses "mucmz_remark_59_oracle"}[], and {uses "remark_59"}[]
 reduces that advantage to the printed knowledge-soundness term. H4 and H5
