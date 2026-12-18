@@ -28,10 +28,11 @@ variable (πiu : ∀ n, RiuProofSystem HS G F n) (πis : RisProofSystem HS G F)
 /-! ## Theorem 5.8
 
 The bound is the printed one, with `Adv^ksnd` as printed. The hypotheses are
-departures 4 to 7 of the module docstring of `Anonymity.lean`. Errata item 16
-records the subscript `ZKP_cmz.iu` printed in the bound of H2, which simulates
-`π_p`. Errata item 17 records the `Adv^simex` of Theorem 1 (§1, p. 4) against
-the `Adv^ksnd` of Theorem 5.8. -/
+departures 4 to 7 of the module docstring of `Anonymity.lean`. Item A2.7 of
+`docs/findings/FINDINGS_AND_LESSONS.md` records the subscript `ZKP_cmz.iu`
+printed in the bound of H2, which simulates `π_p`. Item A4.1 of the same file
+records the `Adv^simex` of Theorem 1 (§1, p. 4) against the `Adv^ksnd` of
+Theorem 5.8. -/
 
 /-- **O24 Theorem 5.8.** For `gen ≠ 0`, `H ≠ 0`, `(sk, pp) ∈ [K(H)]` and
 `φ(m) = 1`, the anonymity advantage of μCMZ from the empty random-oracle table
@@ -39,11 +40,12 @@ with respect to `μCMZAnonSimulator` is at most the zero-knowledge advantages of
 `ZKP_cmz.iu` and `ZKP_cmz.p` plus the knowledge-soundness advantage of
 `ZKP_cmz.is`, for the reductions `anonIuRed`, `anonPRedSim` through
 `ZKSimAdversary.toZK`, and `anonIsRedSim` through `KSNDSimAdversary.toKSND`.
-The arguments `Piu` to `his_p` are the condition of Remark 5.9. The printed
+The arguments `Piu` to `hiu_p` are the condition of Remark 5.9. The printed
 theorem has no such hypothesis and is stated for any proof system for
 `R ⊇ R_cmz`, while its proof relies on the Remark, which the paper verifies for
 Schnorr proofs alone. The statement takes the condition as hypotheses because
-no proof of the printed form exists, departure 4 of the module docstring of
+the printed proof relies on Remark 5.9 in H₁→H₂ and H₂→H₃, while the printed
+statement omits that condition, departure 4 of the module docstring of
 `Anonymity.lean`. -/
 theorem μCMZ_anonymity (simIu : ∀ n, RiuSimulator HS (πiu n))
     (simP : ∀ n, RpSimulator HS (πp n)) (extIs : RisExtractor HS πis)
@@ -53,13 +55,12 @@ theorem μCMZ_anonymity (simIu : ∀ n, RiuSimulator HS (πiu n))
     (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
     (D : AnonDistinguisher HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer.StA)
     (Piu Pis Pp : Region HS)
-    (hiu : ConfinedSystem HS (riuNIZKP HS gen H (πiu n)) Piu)
     (hiuSim : ZKSimulatorConfinedTo (riuSimToZK HS gen H (πiu n) (simIu n)) Piu)
     (his : ConfinedSystem HS (risNIZKP HS gen H πis) Pis)
     (hext : TraceExtractor.ConfinedTo (risExtToTrace HS gen H πis extIs) Pis)
     (hp : ConfinedSystem HS (rpNIZKP HS gen H (πp n)) Pp)
     (hpSim : ZKSimulatorConfinedTo (rpSimToZK HS gen H (πp n) (simP n)) Pp)
-    (hiu_is : Piu.Disjoint Pis) (hiu_p : Piu.Disjoint Pp) (his_p : Pis.Disjoint Pp) :
+    (hiu_is : Piu.Disjoint Pis) (hiu_p : Piu.Disjoint Pp) :
     AnonAdv HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer D
         (μCMZAnonSimulator HS gen πiu πis πp simIu simP extIs)
         (secParam := secParam) (n := n) H sk pp m φ ∅ ≤

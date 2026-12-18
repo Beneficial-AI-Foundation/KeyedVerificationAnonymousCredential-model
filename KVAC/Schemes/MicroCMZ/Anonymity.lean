@@ -84,15 +84,18 @@ mismatch", and gives no proof. The theorem has no hypothesis about it.
 from the printed advantages alone. Theorem 5.8 (p. 40) is printed for any
 "proof system for the relation R ⊇ R_cmz", and its proof holds under the
 Remark's condition, which the paper verifies for Schnorr proofs alone. The
-proof of Theorem 5.8 also needs knowledge soundness of `ZKP_cmz.is` for
-`R_cmz.is` (Eq. 10) exactly, the relation of `risNIZKP`: hybrids H3 to H5
-(p. 41) use all three equations of Eq. 10 for the witness `(x₀, u)` that the
-extractor returns, and knowledge soundness for a relation containing
-`R_cmz.is` gives a witness of that relation only.
+proof of Theorem 5.8 also needs the relation of `ZKP_cmz.is` to agree with
+`R_cmz.is` (Eq. 10) on every statement that reaches extraction, and
+`risNIZKP` takes `R_cmz.is` exactly: hybrid H3 (p. 41) checks the three
+equations of Eq. 10 on the pair `(x₀, u)` that the extractor returns, and an
+accepted `π_is` whose pair fails the check is charged to `Adv^ksnd`; H4 uses
+two of the equations. Knowledge soundness for a larger relation gives a pair
+of that relation only, which need not satisfy them.
 
 **Formalized.** `μCMZ_anonymity` states what the printed proof proves. It adds
 the condition as explicit arguments, which a user of the theorem must supply,
-since no proof of the printed form exists. The arguments are the Remark's
+since the printed proof relies on Remark 5.9 in H₁→H₂ and H₂→H₃, while the
+printed statement omits that condition. The arguments are the Remark's
 "different setup strings (or random oracles)" within one oracle, the mechanism
 the Remark names and not its requirement that simulated proofs "cannot be
 turned into proofs" of the other relation, which has no formal counterpart.
@@ -101,17 +104,22 @@ exist, so Theorem 5.3 and Theorem 1 carry them as well.
 
 - `Piu`, `Pis` and `Pp`, three regions of the hash domain, one per proof
   system.
-- `hiu`, `his` and `hp`, the setup, the prover and the verifier of each
-  system read and write the oracle table inside its region only
+- `his` and `hp`, the setup, the prover and the verifier of `ZKP_cmz.is` and
+  of `ZKP_cmz.p` read and write the oracle table inside their region only
   (`ConfinedSystem`).
 - `hiuSim` and `hpSim`, the same for the simulators of `ZKP_cmz.iu` and
   `ZKP_cmz.p`.
 - `hext`, the extractor of `ZKP_cmz.is` reads the table inside `Pis` only.
-- `hiu_is`, `hiu_p` and `his_p`, the three regions are pairwise disjoint.
+- `hiu_is` and `hiu_p`, `Piu` is disjoint from `Pis` and from `Pp`.
 
-The confinement hypotheses `hiu`, `his`, `hp`, `hiuSim`, `hpSim` and `hext`
+The system `ZKP_cmz.iu` itself needs no region: hybrid H1 replaces its proof
+by a simulated one, at the plain zero-knowledge advantage, before any region
+enters the proof.
+
+The confinement hypotheses `his`, `hp`, `hiuSim`, `hpSim` and `hext`
 quantify over every security parameter and every crs `: G`, while the games of
 the bound run only at the security parameter and the crs `H` of the statement.
+Issue #293 tracks taking these hypotheses at the crs `H` of the statement only.
 
 **Why regions.** They keep the statement faithful to the paper. The paper has
 one random oracle `H_p` for every proof system (§3, p. 24), the anonymity
@@ -274,15 +282,19 @@ inside the zero-knowledge game of `ZKP_cmz.p`.
 **The hypotheses.** Theorem 5.8 (p. 40) is printed for any "proof system for
 the relation R ⊇ R_cmz", and its proof holds under the condition of Remark
 5.9, which the paper verifies for Schnorr proofs alone. The proof of Theorem
-5.8 also needs knowledge soundness of `ZKP_cmz.is` for `R_cmz.is` (Eq. 10)
-exactly, the relation of `risNIZKP`: hybrids H3 to H5 (p. 41) use all three
-equations of Eq. 10 for the witness `(x₀, u)` that the extractor returns, and
-knowledge soundness for a relation containing `R_cmz.is` gives a witness of
-that relation only. The theorem states
-what the printed proof proves and takes the condition as hypotheses, since no
-proof of the printed form exists. Each proof system, its simulator or its
-extractor, is confined to its own region of the random-oracle domain, and the
-regions are pairwise disjoint. That is the Remark's "different random
+5.8 also needs the relation of `ZKP_cmz.is` to agree with `R_cmz.is` (Eq. 10)
+on every statement that reaches extraction, and `risNIZKP` takes `R_cmz.is`
+exactly: hybrid H3 (p. 41) checks the three equations of Eq. 10 on the pair
+`(x₀, u)` that the extractor returns, and an accepted `π_is` whose pair fails
+the check is charged to `Adv^ksnd`; H4 uses two of the equations. Knowledge
+soundness for a larger relation gives a pair of that relation only, which need
+not satisfy them. The theorem states
+what the printed proof proves and takes the condition as hypotheses, since the
+printed proof relies on Remark 5.9 in H₁→H₂ and H₂→H₃, while the printed
+statement omits that condition. The simulator of `ZKP_cmz.iu`, the system and
+the extractor of `ZKP_cmz.is`, and the system and the simulator of `ZKP_cmz.p`
+are each confined to their own region of the random-oracle domain, and the
+region of `ZKP_cmz.iu` is disjoint from the other two. That is the Remark's "different random
 oracles" within one oracle, wider than the Schnorr instance. No call site can
 discharge the hypotheses before the compiled Σ-protocols of issue #3 exist.
 
