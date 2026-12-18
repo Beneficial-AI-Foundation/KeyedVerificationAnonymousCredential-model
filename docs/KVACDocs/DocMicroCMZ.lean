@@ -1082,12 +1082,14 @@ The terms are the zero-knowledge advantages of {uses "zk_game"}[] and the
 knowledge-soundness advantage of {uses "extraction_game"}[], as printed.
 The hypotheses are the condition of Remark 5.9 as the region predicates of
 {uses "ksnd_simulation_oracle"}[].
-Each proof system, with its simulator or its extractor, is confined to its own
-region of the random-oracle domain, and the three regions are pairwise
-disjoint. The printed theorem has no such hypothesis and is stated for any proof
+The simulator of `ZKP_cmz.iu`, the system and the extractor of `ZKP_cmz.is`,
+and the system and the simulator of `ZKP_cmz.p` are each confined to their own
+region of the random-oracle domain, and the region of `ZKP_cmz.iu` is disjoint
+from the other two. The printed theorem has no such hypothesis and is stated for any proof
 system for a relation containing `R_cmz`, while its proof relies on the
 Remark, which the paper verifies for Schnorr proofs alone. The statement
-takes the condition as hypotheses because no proof of the printed form exists.
+takes the condition as hypotheses because the printed proof relies on Remark
+5.9 in H₁→H₂ and H₂→H₃, while the printed statement omits that condition.
 :::
 
 :::proof "mucmz_anonymity"
@@ -1095,8 +1097,9 @@ The hybrid argument of §5.4, pp. 40 to 41. H1 and H2 replace `π_iu` and
 `π_p` by simulated proofs, charged to zero knowledge of `ZKP_cmz.iu` and
 `ZKP_cmz.p`. The reduction of H2 runs the simulator of `ZKP_cmz.iu` inside the
 zero-knowledge game of `ZKP_cmz.p`, as a simulation oracle, and under the
-confinement hypotheses, {uses "zk_simulation_oracle"}[] equates that advantage
-with plain zero knowledge of `ZKP_cmz.p`.
+confinement and disjointness hypotheses assembled in `dsP`,
+{uses "zk_simulation_oracle"}[] equates that advantage with plain zero
+knowledge of `ZKP_cmz.p`.
 H3 extracts `(x₀, u)` from `π_is` in the game with a simulation oracle for
 `ZKP_cmz.iu`, {uses "mucmz_remark_59_oracle"}[], and {uses "remark_59"}[]
 reduces that advantage to the printed knowledge-soundness term. H4 and H5

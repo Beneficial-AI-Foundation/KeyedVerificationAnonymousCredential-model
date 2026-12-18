@@ -31,13 +31,16 @@ system where `DomainSeparated` confines its verifier and its extractor.
 **The discrepancy.** Theorem 5.8 (p. 40) is printed for any "proof system for
 the relation R ⊇ R_cmz", and its proof holds under the Remark's condition,
 which the paper verifies for Schnorr proofs alone. The proof of Theorem 5.8
-also needs knowledge soundness of `ZKP_cmz.is` for `R_cmz.is` (Eq. 10)
-exactly, the relation of `risNIZKP`: hybrids H3 to H5 (p. 41) use all three
-equations of Eq. 10 for the witness `(x₀, u)` that the extractor returns, and
-knowledge soundness for a relation containing `R_cmz.is` gives a witness of
-that relation only. The formal theorem
+also needs the relation of `ZKP_cmz.is` to agree with `R_cmz.is` (Eq. 10) on
+every statement that reaches extraction, and `risNIZKP` takes `R_cmz.is`
+exactly: hybrid H3 (p. 41) checks the three equations of Eq. 10 on the pair
+`(x₀, u)` that the extractor returns, and an accepted `π_is` whose pair fails
+the check is charged to `Adv^ksnd`; H4 uses two of the equations. Knowledge
+soundness for a larger relation gives a pair of that relation only, which need
+not satisfy them. The formal theorem
 `μCMZ_anonymity` states what the printed proof proves and takes the condition
-as hypotheses, since no proof of the printed form exists. `DomainSeparated` is
+as hypotheses, since the printed proof relies on Remark 5.9 in H₁→H₂ and
+H₂→H₃, while the printed statement omits that condition. `DomainSeparated` is
 the Remark's "different random oracles" within one oracle, the mechanism the
 Remark names, and is wider than the Schnorr instance. The Remark's own
 requirement, that the simulated proofs "cannot be turned into proofs" of the
