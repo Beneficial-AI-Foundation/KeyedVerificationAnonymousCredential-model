@@ -332,10 +332,10 @@ noncomputable abbrev ZKSimAdv (simOracle : SimulationOracle H zkp)
 
 /-- `DomainSeparated` for the zero-knowledge game with a simulation oracle. The
 simulators of the other systems are confined to one region, and setup, the
-prover and the simulator of `zkp` to a disjoint one. The game `zkSimRun` runs
-the prover or the simulator of `zkp` and never its verifier, so
-`prove_confined` and `zksim_confined` stand where `DomainSeparated` has
-`verify_confined` and `ext_confined`. -/
+prover and the simulator of `zkp` to a disjoint one. The two `Prove`
+implementations of `ZKSimAdv` run the prover or the simulator of `zkp` and never
+its verifier, so `prove_confined` and `zksim_confined` stand where
+`DomainSeparated` has `verify_confined` and `ext_confined`. -/
 structure ZKDomainSeparated (H : HashSpec) (zkp : NIZKPSyntax (OracleComp (ZKRO H)))
     (simOracle : SimulationOracle H zkp) (sim : ZKSimulator H zkp) where
   /-- The region of the simulators of the other systems. -/
@@ -383,8 +383,9 @@ def zkRegionROImpl (H : HashSpec) (zkp : NIZKPSyntax (OracleComp (ZKRO H))) (P :
 simulation oracle. A `Prove` query is forwarded to the game. A
 simulation-oracle query runs on a local table that starts empty. A hash query
 inside the simulation region is answered from the local table, and every other
-query is forwarded. Applied to the adversary of hybrid H2 of Theorem 5.8, it is
-the `D′` of p. 41. -/
+query is forwarded. Applied to the adversary of hybrid H2 of Theorem 5.8, it
+corresponds to the `D′` of the corrected proof (#274), with every random-oracle
+query outside the simulation region forwarded. -/
 def ZKSimAdversary.toZK {simOracle : SimulationOracle H zkp} {sim : ZKSimulator H zkp}
     (A : ZKSimAdversary H zkp simOracle) (ds : ZKDomainSeparated H zkp simOracle sim) :
     ZKAdversary H zkp where
@@ -398,8 +399,8 @@ zero-knowledge advantage with a simulation oracle, `ZKSimAdv`, equals the
 zero-knowledge advantage `ZKAdv` of the reduction `A.toZK ds`.
 
 **Proof outline.** Compare the run of `zkSimRun` with the run of `zkRun` on the
-reduction, with the real prover and with the simulator of `zkp` alike.
-Throughout, the shared cache of `zkSimRun` equals the reduction's local table
+reduction, with the real prover and with the simulator of `zkp` alike. Couple the
+two runs. Throughout, the shared cache of `zkSimRun` equals the reduction's local table
 on the simulation region and the cache of `zkRun` outside it. This holds after
 setup, which is confined to the region of `zkp` and so leaves the simulation
 region empty, as the local table is at its start. Each query preserves it. The
