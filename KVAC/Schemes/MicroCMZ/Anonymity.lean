@@ -15,7 +15,28 @@ with the simulator `Sim = (Sim.I, Sim.P)` of its proof (pp. 40 to 41). The
 sections below hold, in order, the three proof systems
 as §3.3 objects, the simulators and the extractor they provide, the simulation
 oracle of Remark 5.9, and the simulator of Theorem 5.8. The theorem is
-`μCMZ_anonymity` in `Anonymity/Statements.lean`.
+`μCMZ_anonymity` in `Anonymity/Statements.lean`, the bound at one security
+parameter and one instance.
+
+Over the security parameter, `Anonymity/Asymptotic.lean` states three results
+on families indexed by the security parameter.
+- `μCMZ_anonymity_negligible_of_reductions`: if the advantages of the three
+  reductions of an adversary family are negligible, so is its anonymity
+  advantage. It has no cost, no class and no polynomial bound.
+- `μCMZ_anonymity_secureAgainst` covers each adversary family paired with
+  an instance family in `Inst` for which the pair meets `EffAnon`. This
+  requires polynomial cost and reachable budgets along those instances.
+  The caller supplies the times, the inequalities `htIu`, `htP` and `htIs`
+  on these pairs, polynomial bounds on `n`, `kp`, `kv` and the auxiliary
+  times, and security of the proof systems against their classes. Lean
+  derives the external query bounds from the source and primitive budgets.
+- `μCMZ_anonymity_negligible` uses the same hypotheses. It fixes one
+  adversary family of polynomial cost that keeps its budgets at every
+  instance family in `Inst`, then takes any one of those instance families.
+  Definition 4.4 lists instances first. The universal quantifiers commute.
+
+All three take the security premises at a fixed nonzero crs (departure 5) and
+bound no running time of the simulator (departure 1).
 
 ## Departures from the printed text
 
@@ -38,9 +59,27 @@ extractor.
 **Formalized.** The simulator takes a `TraceExtractor` of
 `Core/NIZKP/Composition`, a function of the crs, the statement, the proof and
 the oracle table. `toKSND` makes it a `KSNDExtractor`, so the printed
-`Adv^ksnd` applies to it. Extractors carry no running-time bound, so the trace
-form is a modelling discipline rather than a stronger hypothesis (module
-docstring of `Core/NIZKP/Composition`).
+`Adv^ksnd` applies to it.
+
+**What the theorem asks of the extractor.** The extractor `extIs` is an
+argument of the theorem. `μCMZAnonSimulator` runs this `extIs`, and the
+knowledge-soundness term of the bound is `Adv^ksnd` of this `extIs`. §3.3 asks
+that "there exists an extractor". That some extractor of `ZKP_cmz.is` has a
+negligible advantage says nothing about `extIs`: the extractor that returns
+`none` loses whenever the verifier accepts. A user of the theorem owes
+knowledge soundness of the extractor that the simulator runs.
+
+Extractors carry no running-time bound, so a proof system with a §3.3
+extractor has a trace extractor of at most its advantage,
+`TraceExtractor.choose`, which is confined to every region (`ksndAdv_choose_le`,
+`TraceKnowledgeSound.of_knowledgeSound` and `TraceExtractor.choose_confinedTo`
+in `Core/NIZKP/Composition`). It returns a witness whenever one exists, selected
+with `Classical.choice`, and it is not an algorithm: for `R_cmz.is` its result
+holds the discrete logarithm of `X₀` to the base `H`. With it the theorem gives
+a simulator that is not an algorithm either. No result here makes an efficient
+trace extractor from an efficient §3.3 extractor, and the theorem makes no
+claim about the running time of the simulator. An efficient simulator needs an
+efficient trace extractor, which the instantiation of issue #3 must supply.
 
 ### 2. `Z` carries the term `xᵣ•U'`
 
@@ -82,44 +121,112 @@ mismatch", and gives no proof. The theorem has no hypothesis about it.
 
 **Gap.** The §3.3 games offer the random oracle only, so neither step follows
 from the printed advantages alone. Theorem 5.8 (p. 40) is printed for any
-"proof system for the relation R ⊇ R_cmz", and its proof holds under the
-Remark's condition, which the paper verifies for Schnorr proofs alone. The
-proof of Theorem 5.8 also needs the relation of `ZKP_cmz.is` to agree with
-`R_cmz.is` (Eq. 10) on every statement that reaches extraction, and
-`risNIZKP` takes `R_cmz.is` exactly: hybrid H3 (p. 41) checks the three
-equations of Eq. 10 on the pair `(x₀, u)` that the extractor returns, and an
-accepted `π_is` whose pair fails the check is charged to `Adv^ksnd`; H4 uses
-two of the equations. Knowledge soundness for a larger relation gives a pair
-of that relation only, which need not satisfy them.
+"proof system for the relation R ⊇ R_cmz", and its proof holds under a
+condition of the kind that the Remark describes, in the direction of H2 and H3,
+which the Remark does not treat. The proof of Theorem 5.8 also needs the
+relation of `ZKP_cmz.is` to agree with `R_cmz.is` (Eq. 10) on every statement
+that reaches extraction, and `risNIZKP` takes `R_cmz.is` exactly: hybrid H3
+(p. 41) checks the three equations of Eq. 10 on the pair `(x₀, u)` that the
+extractor returns, and an accepted `π_is` whose pair fails the check is charged
+to `Adv^ksnd`; H4 uses two of the equations. Knowledge soundness for a larger
+relation gives a pair of that relation only, which need not satisfy them.
+
+**The relations.** The views `riuNIZKP`, `risNIZKP` and `rpNIZKP` take
+`R_cmz.iu`, `R_cmz.is` and `R_cmz.p` exactly. For `ZKP_cmz.is` this is what the
+proof uses. `Sim.I` accepts the issuer's response only if the extracted
+`(x₀, u)` satisfies Eq. 10 at the statement `(X₀, C'', U', V')`, that is
+`X₀ = x₀•H`, `U' = u•G` and `V' = x₀•U' + u•C''`. With `H ≠ 0` the first
+equation fixes the key `x₀` used by `Sim.P` (`smul_left_injective`). The three
+equations together make the user's unblinded `(U', V' − s•U')` satisfy the MAC
+equation for the key and `m` (`extract_unblind_eq`), the identity that hybrid
+H4 uses. Under knowledge soundness for a relation `R ⊋ R_cmz.is` the extractor
+may return a witness of `R` that fails Eq. 10. `Sim.I` then rejects a response
+that the honest user accepts, and the knowledge-soundness advantage for `R`
+does not bound that event.
+
+For `ZKP_cmz.iu` and `ZKP_cmz.p` the exact relations lose nothing. Zero
+knowledge for a relation `R ⊇ R_cmz.iu` or `R ⊇ R_cmz.p` gives the advantage of
+the theorem, with the same prover and the same simulator (`zkAdv_riuNIZKP_eq`
+and `zkAdv_rpNIZKP_eq` in `Anonymity/RelationInclusion`).
 
 **Formalized.** `μCMZ_anonymity` states what the printed proof proves. It adds
-the condition as explicit arguments, which a user of the theorem must supply,
-since the printed proof relies on Remark 5.9 in H₁→H₂ and H₂→H₃, while the
-printed statement omits that condition. The arguments are the Remark's
+the part of the condition that the proof uses as explicit arguments, which a user
+of the theorem must supply for this argument. The
+arguments are the Remark's
 "different setup strings (or random oracles)" within one oracle, the mechanism
 the Remark names and not its requirement that simulated proofs "cannot be
 turned into proofs" of the other relation, which has no formal counterpart.
-No call site can discharge them before the compiled Σ-protocols of issue #3
-exist, so Theorem 5.3 and Theorem 1 carry them as well.
+For the intended instantiation, the Fiat–Shamir Schnorr proofs, no call site
+discharges them until the compiled Σ-protocols of issue #3 exist, so Theorem
+5.3 and Theorem 1 carry them as well. The arguments can be met by other proof
+systems: a prover, verifier, simulator or extractor that reads and writes no
+entry of the table, one that returns a constant for instance, is confined to
+every region (`Region.confined_pure`, `TraceExtractor.choose_confinedTo`), the
+empty one included, and the empty region is disjoint from every region. Such a
+system is not the one of the paper, and meeting the arguments says nothing
+about the three security premises.
+
+Each argument is asked at the credential crs `H` of the statement, the
+only crs that the setup `pure H` of the views returns:
 
 - `Piu`, `Pis` and `Pp`, three regions of the hash domain, one per proof
   system.
-- `his` and `hp`, the setup, the prover and the verifier of `ZKP_cmz.is` and
-  of `ZKP_cmz.p` read and write the oracle table inside their region only
-  (`ConfinedSystem`).
-- `hiuSim` and `hpSim`, the same for the simulators of `ZKP_cmz.iu` and
-  `ZKP_cmz.p`.
-- `hext`, the extractor of `ZKP_cmz.is` reads the table inside `Pis` only.
-- `hiu_is` and `hiu_p`, `Piu` is disjoint from `Pis` and from `Pp`.
+- `hiuSim`, the simulator of `ZKP_cmz.iu` is confined to `Piu`
+  (`Region.Confined`): its run from a table equals its run from the restriction
+  of the table to `Piu`, with the entries outside `Piu` merged back.
+- `hisVerify`, the verifier of `ZKP_cmz.is` is confined to `Pis`, and `hext`,
+  the extractor of `ZKP_cmz.is` is the same computation on a table as on its
+  restriction to `Pis`.
+- `hpProve` and `hpSim`, the prover and the simulator of `ZKP_cmz.p` are
+  confined to `Pp`.
+- `hiu_is` and `hiu_p`, the region of `ZKP_cmz.iu` is disjoint from the two
+  others.
 
-The system `ZKP_cmz.iu` itself needs no region: hybrid H1 replaces its proof
-by a simulated one, at the plain zero-knowledge advantage, before any region
-enters the proof.
+These are the part of hypothesis 3 of the corrected statement of Theorem 5.8
+posted on issue #274 (14 Dec 2026) that the proof uses. Hypothesis 3 asks for
+three pairwise disjoint regions and for the prover, the verifier, the simulator
+and the extractor of each proof system confined to its own region.
+At the credential crs `H`, `μCMZRegionsAt` keeps the pairwise disjointness
+and weakens the confinement requirement of hypothesis 3. `Region.Confined`
+constrains the result and the final table, so an algorithm may read outside
+its region and discard the answer. `μCMZ_anonymity_of_regionsAt` proves the
+same bound under this weaker condition.
 
-The confinement hypotheses `his`, `hp`, `hiuSim`, `hpSim` and `hext`
-quantify over every security parameter and every crs `: G`, while the games of
-the bound run only at the security parameter and the crs `H` of the statement.
-Issue #293 tracks taking these hypotheses at the crs `H` of the statement only.
+**What the proof uses.** Hybrid H2 uses `hiuSim`, `hpProve`, `hpSim` and
+`hiu_p`, through `zkSimAdv_eq_zkAdv_of_confined`. Hybrid H3 uses `hiuSim`,
+`hisVerify`, `hext` and `hiu_is`, through `ksndSimAdv_le_ksndAdv_of_confined`.
+The statement asks nothing more than these: nothing of the prover or the
+verifier of `ZKP_cmz.iu`, of the prover of `ZKP_cmz.is` or of the verifier of
+`ZKP_cmz.p`, and nothing of `Pis` against `Pp`, all of which hypothesis 3 asks,
+because no step needs them. Hybrid H1 replaces the proof of `ZKP_cmz.iu`
+by a simulated one at the plain zero-knowledge advantage, before any region
+enters the proof. From H0 to H1, `A′` plays the zero-knowledge game of
+`ZKP_cmz.iu`: it runs the issuer, the verifier of `ZKP_cmz.is`, `D` and the
+prover of `ZKP_cmz.p` itself and sends every hash query to the oracle of that
+game, which zero knowledge allows, so no region separates them. In H2 the
+reduction `D′` answers the queries in `Piu` from a table of its own and forwards
+every other query to its game. The verifier of `ZKP_cmz.is` is part of the code
+of the adversary `anonPRedSim`, its queries are forwarded like those of any
+adversary, and `zkSimAdv_eq_zkAdv_of_confined` holds for every adversary. In H3,
+`A″` outputs the statement and `π_is` on every issuer answer, even if `U' = 0`.
+With no answer it outputs `(0, 0, 0, 0)` and `defaultRisProof`. It runs no
+presentation, so `Pis` and `Pp` may be one region disjoint from
+`Piu`. The setup of each view makes no oracle query, so nothing is asked of it,
+as convention 4 of the corrected statement says. The Remark's remedy of an
+oracle for each proof type, three confined systems on pairwise disjoint regions,
+implies the arguments.
+
+**At the credential crs.** The statements over the security parameter ask the
+arguments at every nonzero crs `H`, the crs of an instance, and each argument is
+asked of the algorithms run at that `H` only. The games of the bound run them
+nowhere else: setup returns `H`, and the lemmas of `Core/NIZKP/Composition` ask
+confinement at the crs in the support of setup only. A proof system whose prover
+writes outside its region at the crs `0` only, or at one `H'` only, meets
+`hpProve` at every other `H`. The proof-system crs of the views is empty, and
+`H` serves as both crs; hypothesis 1 of the corrected statement allows a
+proof-system crs that setup samples after `H`, which the views do not cover. The
+regions depend only on the security parameter. Allowing them to depend
+on `H` as well would cover more proof systems.
 
 **Why regions.** They keep the statement faithful to the paper. The paper has
 one random oracle `H_p` for every proof system (§3, p. 24), the anonymity
@@ -134,22 +241,69 @@ Fiat–Shamir Σ-protocols the region of a system is the set of transcript hashe
 of its statement shape, and the disjointness is the Remark's mismatch of
 vector sizes.
 
-**The lemma.** `ksndSimAdv_le_ksndAdv_of_domainSeparated` is the Remark's
-assertion for one extraction. Its hypothesis `DomainSeparated` is the part of
-the condition that hybrid H3 uses, the simulator of `ZKP_cmz.iu` confined to
-`Piu` (`hiuSim`), the setup and the verifier of `ZKP_cmz.is` and its extractor
-confined to `Pis` (`his`, `hext`), and `Piu` disjoint from `Pis` (`hiu_is`).
-The instance fact for the Fiat–Shamir Σ-protocols belongs to issue #3.
+**The lemma.** `ksndSimAdv_le_ksndAdv_of_confined` is the Remark's assertion
+for one extraction. Its hypotheses are the part of the condition that hybrid H3
+uses, at the crs that setup returns: the simulator of `ZKP_cmz.iu` confined to
+`Piu` (`hiuSim`), the verifier of `ZKP_cmz.is` and its extractor confined to
+`Pis` (`hisVerify`, `hext`), and `Piu` disjoint from `Pis` (`hiu_is`). Its
+companion `ksndSimAdv_le_ksndAdv_of_domainSeparated` asks the same at every crs,
+through the record `DomainSeparated`. The instance fact for the Fiat–Shamir
+Σ-protocols belongs to issue #3.
 
-### 5. The crs is fixed in the §3.3 views
+### 5. Fixing the credential crs before the §3.3 games
 
-**Printed.** Definition 4.4 quantifies over the crs pointwise, while the §3.3
-games sample it inside.
+**Convention (β).** Definition 4.4 (p. 30) quantifies over each supported credential crs
+`(Γ, H)`. Section 3.3 (pp. 25–26) samples a proof-system crs. The paper leaves
+open whether that setup samples `H`. Following the crs annex of issue #274,
+fix `(Γ, H)` first. Each proof system may then sample its own crs with independent
+coins conditional only on those parameters. Here `Γ` is supplied and the three
+views return `pure H`, with no further setup randomness or oracle queries.
+The protocol for Equation 9 sees `H` even though `riuRel` ignores it.
+Both `risRel` and `rpRel` use it (Equations 10 and 11).
 
-**Formalized.** The views `riuNIZKP`, `risNIZKP` and `rpNIZKP` return the `H`
-of the statement from setup, so the three advantages of the bound are taken
-at the `H` of the anonymity game. `Framework/Anonymity.lean` leaves this
-bridge to the theorem.
+**What Lean assumes.** `μCMZ_anonymity` bounds one instance by three
+advantages at its own nonzero `H`. The cost-free family theorem assumes
+negligibility only for the three reductions of the given family. In the
+theorems with costs, each admitted proof-system adversary family supplies a nonzero
+`H` at each security parameter. Its negligible bound may depend on the family.
+A negligible estimate uniform over supported `H` for the adversaries in question
+would suffice for these security premises. Proving such an estimate for the
+compiled protocols of issue #3 remains open.
+The separate restrictions on adversaries, extractor and relations are detailed
+in `Anonymity/Asymptotic.lean`.
+
+**Limitation of (α).** Suppose instead that proof-system setup samples `H`.
+Starting with a proof system secure for this sampler, append a bit to each real
+issuance proof `π_iu`. The verifier ignores the bit.
+The bit is one exactly when `H = gen` and the attribute vector is zero. The simulator
+appends zero. Compare with an adversary in the original game that appends
+zero to every proof it forwards. The simulated runs agree and the real runs
+agree unless `H = gen`, so the sampled zero-knowledge advantage increases
+by at most the probability of that event. For fixed `Γ` and nonzero generator
+`gen`, Figure 9 gives probability `1/p` (the full group)
+and the corrected `setup` gives `1/(p − 1)` (the nonzero elements). Both are
+negligible if the group order `p` grows faster than every polynomial in `λ`.
+
+Yet `gen` is supported by both samplers. At `H = gen` take `n > 0`, the zero
+vector and a nonzero vector, the same supported keys and a predicate true
+on both. Let the issuer ignore its attribute input and pass just the bit to
+the distinguisher, who returns it without making any queries. The real
+acceptance probabilities are one and zero. Any one simulator of Definition 4.4
+sees the same inputs in both cases, so it gives the same acceptance probability
+`q` in both. The two absolute anonymity advantages sum to at least one, since
+`|1 − q| + |0 − q| = 1`. Thus a negligible sampled error can hide a failure at
+a supported crs. This argument concerns (α) with unrestricted adversaries.
+
+**Averaging in the other direction** (informal). Fix an adversary in the
+sampled game. Match the conditional experiments at each supported `H`,
+including the oracle cache, simulator, extractor and adversary. For the signed difference
+`Δ(H)` of acceptance probabilities and the same law of `H` in both worlds,
+the sampled advantage satisfies
+`|E Δ| ≤ E |Δ| ≤ max_H |Δ(H)|`. A negligible upper bound on the maximum follows
+from a uniform negligible estimate or from security of an admitted family selecting a
+maximizer at each parameter. A shared class name alone gives no such closure.
+The nonzero views cover only the corrected support. Averaging over Figure 9
+also requires accounting for `H = 0`.
 
 ### 6. `gen ≠ 0` and `H ≠ 0`
 
@@ -187,12 +341,10 @@ variable (HS : HashSpec) (gen : G)
 
 /-! ## The proof systems as §3.3 objects
 
-Per the reading of issue #176, the parameters `πiu n`, `πis` and `πp n` of the
-credential are §3.3 proof systems for `R_cmz.iu`, `R_cmz.is` and `R_cmz.p`.
-`riuNIZKP`, `risNIZKP` and `rpNIZKP` are those views, with the crs fixed at the
-`H` of the statement. Definition 4.4 quantifies over the crs pointwise and the
-§3.3 games sample it, and the fixed crs is the bridge between the two
-(`docs/DESIGN_ALTERNATIVES.md`). -/
+The views of issue #176 follow convention (β) of departure 5. Given the group parameters,
+`riuNIZKP`, `risNIZKP` and `rpNIZKP` return the fixed credential parameter `H`
+from setup. They use no additional proof-system crs. All three protocols receive
+`H`, but only the last two relations depend on it. -/
 
 /-- `ZKP_cmz.iu` as a §3.3 proof system at the crs `H` for `R_cmz.iu` (O24 Eq. 9). -/
 def riuNIZKP {n : ℕ} (H : G) (π : RiuProofSystem HS G F n) :
@@ -280,33 +432,40 @@ of `Core/NIZKP/Composition` with advantage `KSNDSimAdv`, not the printed
 inside the zero-knowledge game of `ZKP_cmz.p`.
 
 **The hypotheses.** Theorem 5.8 (p. 40) is printed for any "proof system for
-the relation R ⊇ R_cmz", and its proof holds under the condition of Remark
-5.9, which the paper verifies for Schnorr proofs alone. The proof of Theorem
-5.8 also needs the relation of `ZKP_cmz.is` to agree with `R_cmz.is` (Eq. 10)
-on every statement that reaches extraction, and `risNIZKP` takes `R_cmz.is`
-exactly: hybrid H3 (p. 41) checks the three equations of Eq. 10 on the pair
-`(x₀, u)` that the extractor returns, and an accepted `π_is` whose pair fails
-the check is charged to `Adv^ksnd`; H4 uses two of the equations. Knowledge
-soundness for a larger relation gives a pair of that relation only, which need
-not satisfy them. The theorem states
-what the printed proof proves and takes the condition as hypotheses, since the
-printed proof relies on Remark 5.9 in H₁→H₂ and H₂→H₃, while the printed
-statement omits that condition. The simulator of `ZKP_cmz.iu`, the system and
-the extractor of `ZKP_cmz.is`, and the system and the simulator of `ZKP_cmz.p`
-are each confined to their own region of the random-oracle domain, and the
-region of `ZKP_cmz.iu` is disjoint from the other two. That is the Remark's "different random
-oracles" within one oracle, wider than the Schnorr instance. No call site can
-discharge the hypotheses before the compiled Σ-protocols of issue #3 exist.
+the relation R ⊇ R_cmz", and its proof holds under a condition of the kind that
+Remark 5.9 describes, in the direction of H2 and H3. Remark 5.9 discusses the
+opposite direction: extracting from `π_iu` after simulated `π_is`, as in the
+proof of Theorem 5.10, and names two ways to rule out that a simulated proof of
+one relation is reused as a proof of another: simulation extractability, or
+separate setup strings or random oracles per proof type; hypothesis 3 of the
+corrected statement is the second. The Remark asserts, without proof, that
+knowledge soundness suffices for Schnorr proofs. The proof of Theorem 5.8 also
+needs the relation of `ZKP_cmz.is` to agree with `R_cmz.is` (Eq. 10) on every
+statement that reaches extraction, and `risNIZKP` takes `R_cmz.is` exactly:
+hybrid H3 (p. 41) checks the three equations of Eq. 10 on the pair `(x₀, u)`
+that the extractor returns, and an accepted `π_is` whose pair fails the check is
+charged to `Adv^ksnd`; H4 uses two of the equations. Knowledge soundness for a
+larger relation gives a pair of that relation only, which need not satisfy them.
+The theorem states what the printed proof proves and takes the condition
+as hypotheses for this argument. At the credential crs
+`H`, the simulator of `ZKP_cmz.iu`, the verifier of `ZKP_cmz.is` with its
+extractor, and the prover of `ZKP_cmz.p` with its simulator are each confined
+to a region of the random-oracle domain, and the region of `ZKP_cmz.iu` is
+disjoint from the two others (departure 4 says why no more is asked). That is
+the Remark's "different random oracles" within one oracle, wider than the
+Schnorr instance. For the intended Schnorr instance no call site discharges the
+hypotheses until the compiled Σ-protocols of issue #3 exist; systems that leave
+the table alone meet them trivially (departure 4).
 
 **The oracle.** `riuSimulationOracle` is the simulator of `ZKP_cmz.iu` as the
 simulation oracle with respect to `ZKP_cmz.is`, the oracle the issuer holds
 when it produces `π_is` in hybrid H3, where the lemma
-`ksndSimAdv_le_ksndAdv_of_domainSeparated` applies. -/
+`ksndSimAdv_le_ksndAdv_of_confined` applies. -/
 
 /-- The simulator of `ZKP_cmz.iu` as the simulation oracle with respect to
 `ZKP_cmz.is`, the oracle the issuer holds when it produces `π_is` in hybrid H3.
-The simulator is the §3.3 object of `riuNIZKP` at the crs `H`, the one
-`ZKSimulatorConfinedTo` confines in the theorem. -/
+The simulator is the §3.3 object of `riuNIZKP` at the crs `H`, the one `hiuSim`
+confines at the crs `H` in the theorem. -/
 def riuSimulationOracle (n : ℕ) (H : G)
     (simIu : ZKSimulator HS (riuNIZKP HS gen H (πiu n))) :
     SimulationOracle HS (risNIZKP HS gen H πis) where

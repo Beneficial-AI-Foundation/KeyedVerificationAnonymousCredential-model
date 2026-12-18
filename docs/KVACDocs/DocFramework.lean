@@ -179,7 +179,15 @@ user or by `Sim.P`. The advantage `AnonAdv` is the distinguishing advantage
 between the two worlds at fixed crs, keys, attributes and predicate. The
 scheme is anonymous when one simulator makes it negligible for every
 efficient pair `(A, D)` at every family of instances, and statistically
-anonymous when the guard is dropped.
+anonymous when the guard is dropped. The advantage is an absolute difference.
+
+On p. 30 the query predicate `φ′` gates the answer, but a successful call uses
+the issuance predicate `φ`. Lean passes `φ′` to the presentation algorithm.
+Informally, an issuer can save the attributes and `φ` for the distinguisher,
+which answers failed tests locally and otherwise requests `φ`, true at issuance.
+Failed issuance still yields `none`. Local answers leave the cache unchanged.
+For a restricted class the wrapped pair must qualify, including the cost of
+storage, evaluation and forwarding.
 :::
 
 # Extractability (Definition 4.5)
@@ -233,4 +241,17 @@ carries the predicates only. The clause "μCMZ is extractable" of O24
 Theorem 5.10 is the predicate at the μCMZ instance, stated once a
 λ-indexed group family gives negligibility its content (issue #148), and
 the inequality of Theorem 5.10 is the node `mucmz_extractability`.
+:::
+
+:::theorem "kvac_polybounded_closure" (lean := "KVAC.Framework.PolyBounded.const, KVAC.Framework.PolyBounded.add, KVAC.Framework.PolyBounded.mul, KVAC.Framework.PolyBounded.mono") (parent := "framework_extract") (tags := "milestone")
+The polynomially bounded functions of {uses "kvac_extractability"}[] contain the
+constant functions and are closed under pointwise addition and multiplication. A
+function that is at most a polynomially bounded function at every `lam` is
+polynomially bounded.
+:::
+
+:::proof "kvac_polybounded_closure"
+Bound each function by `c * lam ^ d + c`. Every power `lam ^ e` with `e ≤ d` is at
+most `lam ^ d + 1`. So a sum is bounded with the larger exponent and a product with
+the sum of the exponents, each with a larger constant.
 :::

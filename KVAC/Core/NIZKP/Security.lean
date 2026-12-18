@@ -64,9 +64,10 @@ prover runs through `zkROImpl` on the same cache and so shares its answers.
   `runRO_liftM` says a lifted `ProbComp` computation leaves that cache unchanged.
 
 A scheme is zero-knowledge if some `Sim` makes `ZKAdv` negligible in `secParam`
-for every PPT adversary. The asymptotic / negligibility statement is deferred,
-because it must be proved for a concrete scheme (μCMZ, μBBS), and is not part of
-defining zero-knowledge.
+for every adversary, as §3.3 (p. 26) asks. Asking it for every PPT adversary
+only is the computational specialization. The asymptotic / negligibility
+statement is deferred, because it must be proved for a concrete scheme (μCMZ,
+μBBS), and is not part of defining zero-knowledge.
 -/
 
 namespace KVAC.Core
@@ -196,8 +197,9 @@ def zkGameSim (H : HashSpec) (zkp : NIZKPSyntax (OracleComp (ZKRO H)))
 
 /-- The zero-knowledge advantage of `A` with respect to simulator `sim`: the
 distinguishing advantage between the real and simulated worlds. Zero-knowledge
-holds if some `sim` makes this negligible in `secParam` for every PPT `A`; the
-asymptotic statement is deferred.
+holds if some `sim` makes this negligible in `secParam` for every `A`, and its
+computational specialization asks it for every PPT `A`; the asymptotic statement
+is deferred.
 
 Formalizes Adv^zk_{ZKP,A}(λ) of O24 §3.3, the difference of the two worlds'
 probabilities |Pr[b'=1 | b=0] − Pr[b'=1 | b=1]|.

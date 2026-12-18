@@ -136,10 +136,16 @@ The security tracks for each scheme are mostly independent of the other scheme. 
   - Theorem 5.1: μCMZ is an algebraic MAC (UF-CMVA in AGM under 3-DL), proved via Lemmas 5.4 (n=1 case) and 5.5 (general n).
   - **Status** (partial): merged so far, the AGM game (`AGM_UF_CMVAGame`, `AGMUFAdversary`, `AGMRepr`), the polynomial backbone, the sign-mask distribution lemmas, the reduction core (#89; PR #88), the coupling and Schwartz–Zippel lemmas (#106; PR #129), the sign-coupling supporting lemmas and the sign-step triple (PRs #151, #152, toward #107), the consistency core of Lemma 5.4 (PR #153), the Lemma 5.4 target bound stated with `sorry` (PR #155), and the transfer from the AGM game to the game with Help (#235). Open: the remaining Lemma 5.4 sub-lemmas (#80, #108 to #116) and the proof of Lemma 5.5.
 - [ ] **Track CMZ-A** — μCMZ anonymity (§5.4)
-  - Modules: `KVAC/Schemes/MicroCMZ/Anonymity.lean`
+  - Modules: `KVAC/Schemes/MicroCMZ/Anonymity.lean`, `KVAC/Schemes/MicroCMZ/Anonymity/*.lean`, `KVAC/Core/NIZKP/Composition.lean`
   - Depends on: Track CMZ-C (#163), Track F2 (anonymity game, #104), Track Σ (zk and ksnd terms)
-  - Theorem 5.8: μCMZ is anonymous given a knowledge-sound ZKP. Statistical anonymity result.
-  - **Status:** not started. The statement is item 10 of the October plan (#10), over the μCMZ instance of #163.
+  - Theorem 5.8 concerns the anonymity of μCMZ given a knowledge-sound ZKP.
+  - **Status** (partial; item 10 of the October plan, #10):
+    - [x] The issuance and presentation simulators of §5.4 and the statement of Theorem 5.8 — merged (PR #228).
+    - [x] The bound of Theorem 5.8 at one instance, `μCMZ_anonymity` (`Anonymity/Statements.lean`) — delivered in PRs #285, #286, #288 and #289. The proof assumes confinement and disjointness conditions absent from the printed theorem.
+    - [x] PR #291 restricts the confinement hypotheses of `μCMZ_anonymity` to the algorithms used by the proof at the credential crs `H`. It also adds `μCMZ_anonymity_of_regionsAt`, which proves the same bound under a weaker form of hypothesis 3 (#274) expressed via `Region.Confined`.
+    - [x] The results over the security parameter, `μCMZ_anonymity_secureAgainst` and `μCMZ_anonymity_negligible` (`Anonymity/Asymptotic.lean`) — delivered (PR #291). Both are conditional: they assume security at the fixed crs of each admitted family and inequalities on supplied running times.
+    - [ ] The printed theorem without the extra hypotheses remains open (item 10 of [`MICROCMZ_REMAINING.md`](MICROCMZ_REMAINING.md)). The Schnorr instance needs the compiled Σ-protocols of #3. The supplied costs lack a machine model, and the simulator lacks a time bound. Issue #293 separately tracks restricting the general region predicates and domain-separation records to `H`.
+    - [ ] The statistical anonymity corollary after Theorem 5.2 remains open. It requires the Σ instantiation and statistical knowledge soundness (item 11 of [`MICROCMZ_REMAINING.md`](MICROCMZ_REMAINING.md)).
 - [ ] **Track CMZ-E** — μCMZ extractability (§5.5)
   - Modules: `KVAC/Schemes/MicroCMZ/Extractability.lean`
   - Depends on: Track CMZ-C (#163), Track F2, Track CMZ-M, Track Σ, the #118 cache-extension bridge (see PR #140)

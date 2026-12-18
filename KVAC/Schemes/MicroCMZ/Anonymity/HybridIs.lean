@@ -19,11 +19,12 @@ witness. The file bounds the probability of `bad` by the probability that the re
 `anonIsRedSim` wins `ksndSimGame`, the knowledge-soundness game of `ZKP_cmz.is` with the
 simulation oracle of `ZKP_cmz.iu`.
 
-Suppose that the simulator of `ZKP_cmz.iu` is confined to one region of the random oracle,
-and that `ZKP_cmz.is` and the extractor `extIs` are confined to a disjoint region, the
-condition of Remark 5.9. Then the probability of a win is at most the knowledge-soundness
-advantage of `A″`, the reduction that `toKSND` builds from `anonIsRedSim` with the record
-`dsIs`. So the distinguishing advantage between H2 and H3 is at most this advantage, the
+Suppose that, at the credential crs `H`, the simulator of `ZKP_cmz.iu` is confined to one
+region of the random oracle, and that the verifier of `ZKP_cmz.is` and the extractor `extIs`
+are confined to a disjoint region, the part of the condition of Remark 5.9 that H3 uses.
+Then the probability of a win is at most the knowledge-soundness advantage of `A″`, the
+reduction that `toKSNDIn` builds from `anonIsRedSim` at the region of the simulator of
+`ZKP_cmz.iu`. So the distinguishing advantage between H2 and H3 is at most this advantage, the
 third term of the bound of `μCMZ_anonymity`.
 
 - `mx`. The shared prefix: `pre3`, then `mtail`. `pre3` runs the issuance of `hybridH2` and
@@ -93,10 +94,10 @@ acceptance, `bad` holds exactly when the game is won: `witnessValid` at `risDecR
 The proof of `advantage_H2_H3` combines these facts. `evalDist_hybridH2`, `evalDist_hybridH3`
 and `evalDist_k₂_eq_k₃_of_not_bad` are the hypotheses of `abs_probOutput_sub_le_of_bad` for
 the prefix `mx` and the event `bad`, and `probEvent_bad_le_ksndSimAdv` bounds the probability
-of `bad` by `KSNDSimAdv`. Remark 5.9, `ksndSimAdv_le_ksndAdv_of_domainSeparated` with the
-record `dsIs`, bounds `KSNDSimAdv` by `KSNDAdv`. `KSNDAdv` is a probability, so it is finite,
-and `abs_probOutput_sub_le_of_bad` carries the bound over to real numbers with
-`ENNReal.toReal_mono`.
+of `bad` by `KSNDSimAdv`. Remark 5.9, `ksndSimAdv_le_ksndAdv_of_confined` with the
+hypotheses at the crs `H` that setup returns, bounds `KSNDSimAdv` by `KSNDAdv`. `KSNDAdv` is
+a probability, so it is finite, and `abs_probOutput_sub_le_of_bad` carries the bound over to
+real numbers with `ENNReal.toReal_mono`.
 -/
 
 open OracleComp OracleSpec KVAC.Core KVAC.Framework ENNReal
@@ -471,16 +472,18 @@ private theorem abs_probOutput_sub_le_of_bad {α : Type} (g₂ g₃ : ProbComp B
   exact le_trans (abs_probOutput_bind_sub_le_probEvent mx k₂ k₃ bad h)
     (ENNReal.toReal_mono hadv hbad)
 
-/-- **The step from H2 to H3 of Theorem 5.8** (O24 §5.4, p. 41). Fix a crs `H`, keys `sk` and
-`pp`, an attribute vector `m`, a predicate `φ`, the simulators `simIu` of `ZKP_cmz.iu` and
-`simP` of `ZKP_cmz.p`, an extractor `extIs` of `ZKP_cmz.is`, an issuer and a distinguisher `D`.
-Suppose that the simulator `simIu n` is confined to the region `Piu` of the random oracle
-(`hiuSim`), that the setup, the prover and the verifier of `ZKP_cmz.is` (`his`) and the
-extractor `extIs` (`hext`) are confined to the region `Pis`, and that `Piu` and `Pis` are
-disjoint (`hiu_is`), the condition of Remark 5.9. Then the distinguishing advantage between
-`hybridH2` and `hybridH3` is at most the knowledge-soundness advantage `KSNDAdv` of `A″`
-against `ZKP_cmz.is` with the extractor `extIs`. Here `A″` is the reduction `anonIsRedSim`,
-made a knowledge-soundness adversary by `toKSND` with the record `dsIs`. The distinguishing
+/-- **The step from H2 to H3 of Theorem 5.8** (O24 §5.4, p. 41). Fix a credential crs `H`, keys
+`sk` and `pp`, an attribute vector `m`, a predicate `φ`, the simulators `simIu` of
+`ZKP_cmz.iu` and `simP` of `ZKP_cmz.p`, an extractor `extIs` of `ZKP_cmz.is`, an issuer and a
+distinguisher `D`. Suppose that, at the crs `H`, the simulator `simIu n` is confined to the
+region `Piu` of the random oracle (`hiuSim`), that the verifier of `ZKP_cmz.is`
+(`hisVerify`) and the extractor `extIs` (`hext`) are confined to the region `Pis`, and that
+`Piu` and `Pis` are disjoint (`hiu_is`), the part of the condition of Remark 5.9 that H3 uses.
+Nothing is asked at a crs other than `H`: the setup of `ZKP_cmz.is` returns `H` only. Then the
+distinguishing advantage between `hybridH2` and `hybridH3` is at most the knowledge-soundness
+advantage `KSNDAdv` of `A″` against `ZKP_cmz.is` with the extractor `extIs`. Here `A″` is the
+reduction `anonIsRedSim`, made a knowledge-soundness adversary by `toKSNDIn Piu`. The
+distinguishing
 advantage is the absolute difference of the probabilities that the two hybrids output `true`,
 and `KSNDAdv` is the probability that the knowledge-soundness game outputs `true`, as a real
 number. This is the third term of the bound of `μCMZ_anonymity`. The statement takes no
@@ -491,9 +494,11 @@ theorem advantage_H2_H3 (simIu : ∀ n, RiuSimulator HS (πiu n))
     (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
     (D : AnonDistinguisher HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer.StA)
     (Piu Pis : Region HS)
-    (hiuSim : ZKSimulatorConfinedTo (riuSimToZK HS gen H (πiu n) (simIu n)) Piu)
-    (his : ConfinedSystem HS (risNIZKP HS gen H πis) Pis)
-    (hext : TraceExtractor.ConfinedTo (risExtToTrace HS gen H πis extIs) Pis)
+    (hiuSim : ∀ x : RiuStmt G F n, Piu.Confined (simIu n H x))
+    (hisVerify : ∀ (x : RisStmt G) (π : πis.Proof),
+      Pis.Confined (simulateQ (zkROImpl HS) (πis.verify H x π)))
+    (hext : ∀ (x : RisStmt G) (π : πis.Proof) (c : HS.Cache),
+      extIs H x π c = extIs H x π (Pis.restrict c))
     (hiu_is : Piu.Disjoint Pis) :
     ProbComp.boolDistAdvantage
         (hybridH2 HS gen πiu πis πp simIu simP (secParam := secParam) H sk pp m φ issuer D)
@@ -501,10 +506,14 @@ theorem advantage_H2_H3 (simIu : ∀ n, RiuSimulator HS (πiu n))
           D) ≤
       (KSNDAdv HS (risNIZKP HS gen H πis)
           (TraceExtractor.toKSND (risExtToTrace HS gen H πis extIs))
-          ((anonIsRedSim HS gen πiu πis πp simIu H sk pp m φ issuer).toKSND
-            (dsIs HS gen πiu πis simIu extIs H Piu Pis hiuSim his hext hiu_is))
-          (risDecRel HS gen H πis) secParam).toReal :=
-  abs_probOutput_sub_le_of_bad _ _ _ _ _ _ _
+          ((anonIsRedSim HS gen πiu πis πp simIu H sk pp m φ issuer).toKSNDIn Piu)
+          (risDecRel HS gen H πis) secParam).toReal := by
+  -- the setup of `ZKP_cmz.is` returns the crs `H` only
+  have hcrs : ∀ crs ∈ support ((simulateQ (zkROImpl HS)
+      ((risNIZKP HS gen H πis).setup secParam)).run' ∅), crs = H := by
+    intro crs h
+    simpa [risNIZKP, ProofSystemFor.toNIZKPSyntax] using h
+  exact abs_probOutput_sub_le_of_bad _ _ _ _ _ _ _
     (evalDist_hybridH2 HS gen πiu πis πp simIu simP extIs (secParam := secParam) H sk pp m φ
       issuer D)
     (evalDist_hybridH3 HS gen πiu πis πp simIu simP extIs (secParam := secParam) H sk pp m φ
@@ -513,12 +522,14 @@ theorem advantage_H2_H3 (simIu : ∀ n, RiuSimulator HS (πiu n))
       D)
     ((probEvent_bad_le_ksndSimAdv HS gen πiu πis πp simIu extIs (secParam := secParam) H sk pp
       m φ issuer).trans
-      (ksndSimAdv_le_ksndAdv_of_domainSeparated HS (risNIZKP HS gen H πis)
+      (ksndSimAdv_le_ksndAdv_of_confined HS (risNIZKP HS gen H πis)
         (riuSimulationOracle HS gen πiu πis n H (riuSimToZK HS gen H (πiu n) (simIu n)))
         (risExtToTrace HS gen H πis extIs)
-        (dsIs HS gen πiu πis simIu extIs H Piu Pis hiuSim his hext hiu_is)
         (anonIsRedSim HS gen πiu πis πp simIu H sk pp m φ issuer) (risDecRel HS gen H πis)
-        secParam))
+        secParam hiu_is (by simpa using Region.confined_pure Pis H)
+        (fun crs h q => by have e := (hcrs crs h).symm; subst e; exact hiuSim q)
+        (fun crs h x π => by have e := (hcrs crs h).symm; subst e; exact hisVerify x π)
+        (fun crs h x π c => by have e := (hcrs crs h).symm; subst e; exact hext x π c)))
     probOutput_ne_top
 
 end KVAC.Schemes.MicroCMZ
