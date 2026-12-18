@@ -14,6 +14,7 @@ import KVAC.Schemes.MicroCMZ.Credential
 import KVAC.Schemes.MicroCMZ.CredentialCorrectness
 import KVAC.Schemes.MicroCMZ.CredentialGames
 import KVAC.Schemes.MicroCMZ.Anonymity
+import KVAC.Schemes.MicroCMZ.Anonymity.Reductions
 import KVAC.Schemes.MicroCMZ.Extractability
 
 import KVAC.Schemes.MicroCMZ.Construction

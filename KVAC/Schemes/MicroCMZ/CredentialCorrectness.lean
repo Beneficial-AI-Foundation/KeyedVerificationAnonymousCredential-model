@@ -111,7 +111,7 @@ theorem credIssue_correct (gen : G) (hgen : gen ≠ 0)
         (x₀, xᵣ, x) (x₀ • H, xᵣ • gen, fun i => x i • gen) m φ))) :
     ∃ σ, σ? = some σ ∧ verify (x₀, xᵣ, x) m σ = true := by
   -- User, first move. Sample `s` and prove `π_iu`.
-  simp only [KVACSyntax.issue, issueChain, μCMZCredentialSyntax, credIssueUsr₁,
+  simp only [KVACSyntax.issue, issueChain, μCMZCredentialSyntax, credIssueUsr₁, credIssueCommit,
     bind_assoc, pure_bind] at hσ
   obtain ⟨s, c₀, hs, h₁⟩ := (mem_support_runRO_bind HS _ _ _ _ _).mp hσ
   obtain ⟨-, rfl⟩ := (mem_support_runRO_liftM_iff HS _ _ _ _).mp hs
@@ -179,8 +179,8 @@ theorem credPresent_correct (gen : G)
   obtain ⟨U, V⟩ := σ
   simp only [verify, macScalar, Bool.and_eq_true, decide_eq_true_eq] at hσ
   obtain ⟨hU, rfl⟩ := hσ
-  simp only [KVACSyntax.present, μCMZCredentialSyntax, credPresentUsr, bind_assoc,
-    pure_bind] at hb
+  simp only [KVACSyntax.present, μCMZCredentialSyntax, credPresentUsr, credPresentElems,
+    bind_assoc, pure_bind] at hb
   obtain ⟨coins, c₀, hcoins₀, h₁⟩ := (mem_support_runRO_bind HS _ _ _ _ _).mp hb
   obtain ⟨hcoins, rfl⟩ := (mem_support_runRO_liftM_iff HS _ _ _ _).mp hcoins₀
   obtain ⟨r, r', rs⟩ := coins
