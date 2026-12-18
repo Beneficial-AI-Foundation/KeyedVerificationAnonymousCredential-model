@@ -186,8 +186,11 @@ These are the part of hypothesis 3 of the corrected statement of Theorem 5.8
 posted on issue #274 (14 Dec 2026) that the proof uses. Hypothesis 3 asks for
 three pairwise disjoint regions and for the prover, the verifier, the simulator
 and the extractor of each proof system confined to its own region.
-`μCMZRegionsAt` states it at the credential crs `H`, and
-`μCMZ_anonymity_of_regionsAt` derives the theorem from it.
+At the credential crs `H`, `μCMZRegionsAt` keeps the pairwise disjointness
+and weakens the confinement requirement of hypothesis 3. `Region.Confined`
+constrains the result and the final table, so an algorithm may read outside
+its region and discard the answer. `μCMZ_anonymity_of_regionsAt` proves the
+same bound under this weaker condition.
 
 **What the proof uses.** Hybrid H2 uses `hiuSim`, `hpProve`, `hpSim` and
 `hiu_p`, through `zkSimAdv_eq_zkAdv_of_confined`. Hybrid H3 uses `hiuSim`,
@@ -430,16 +433,20 @@ inside the zero-knowledge game of `ZKP_cmz.p`.
 
 **The hypotheses.** Theorem 5.8 (p. 40) is printed for any "proof system for
 the relation R ⊇ R_cmz", and its proof holds under a condition of the kind that
-Remark 5.9 describes, in the direction of H2 and H3. The Remark treats the
-mirror case of Theorem 5.10 and asserts, without proof, that knowledge
-soundness suffices for Schnorr proofs. The proof of Theorem 5.8 also needs the
-relation of `ZKP_cmz.is` to agree with `R_cmz.is` (Eq. 10) on every statement
-that reaches extraction, and `risNIZKP` takes `R_cmz.is` exactly: hybrid H3
-(p. 41) checks the three equations of Eq. 10 on the pair `(x₀, u)` that the
-extractor returns, and an accepted `π_is` whose pair fails the check is charged
-to `Adv^ksnd`; H4 uses two of the equations. Knowledge soundness for a larger
-relation gives a pair of that relation only, which need not satisfy them. The
-theorem states what the printed proof proves and takes the condition
+Remark 5.9 describes, in the direction of H2 and H3. Remark 5.9 discusses the
+opposite direction: extracting from `π_iu` after simulated `π_is`, as in the
+proof of Theorem 5.10, and names two ways to rule out that a simulated proof of
+one relation is reused as a proof of another: simulation extractability, or
+separate setup strings or random oracles per proof type; hypothesis 3 of the
+corrected statement is the second. The Remark asserts, without proof, that
+knowledge soundness suffices for Schnorr proofs. The proof of Theorem 5.8 also
+needs the relation of `ZKP_cmz.is` to agree with `R_cmz.is` (Eq. 10) on every
+statement that reaches extraction, and `risNIZKP` takes `R_cmz.is` exactly:
+hybrid H3 (p. 41) checks the three equations of Eq. 10 on the pair `(x₀, u)`
+that the extractor returns, and an accepted `π_is` whose pair fails the check is
+charged to `Adv^ksnd`; H4 uses two of the equations. Knowledge soundness for a
+larger relation gives a pair of that relation only, which need not satisfy them.
+The theorem states what the printed proof proves and takes the condition
 as hypotheses for this argument. At the credential crs
 `H`, the simulator of `ZKP_cmz.iu`, the verifier of `ZKP_cmz.is` with its
 extractor, and the prover of `ZKP_cmz.p` with its simulator are each confined
