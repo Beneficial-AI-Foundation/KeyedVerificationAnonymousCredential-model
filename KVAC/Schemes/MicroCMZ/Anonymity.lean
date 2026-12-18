@@ -8,13 +8,14 @@ import KVAC.Framework.Anonymity
 import KVAC.Core.NIZKP.Composition
 
 /-!
-# Anonymity of μCMZ (O24 §5.4, Theorem 5.8)
+# Anonymity of μCMZ (§5.4, Theorem 5.8)
 
-The statement of O24 Theorem 5.8 for `μCMZCredentialSyntax` of Figure 9, with
-the simulator `Sim = (Sim.I, Sim.P)` of its proof (§5.4, pp. 40 to 41). The
+The setting of Theorem 5.8 (§5.4) for `μCMZCredentialSyntax` of Figure 9,
+with the simulator `Sim = (Sim.I, Sim.P)` of its proof (pp. 40 to 41). The
 sections below hold, in order, the three proof systems
 as §3.3 objects, the simulators and the extractor they provide, the simulation
-oracle of Remark 5.9, the simulator of Theorem 5.8, and the theorem.
+oracle of Remark 5.9, and the simulator of Theorem 5.8. The theorem is
+`μCMZ_anonymity` in `Anonymity/Statements.lean`.
 
 ## Departures from the printed text
 
@@ -82,11 +83,19 @@ mismatch", and gives no proof. The theorem has no hypothesis about it.
 **Gap.** The §3.3 games offer the random oracle only, so neither step follows
 from the printed advantages alone. Theorem 5.8 (p. 40) is printed for any
 "proof system for the relation R ⊇ R_cmz", and its proof holds under the
-Remark's condition, which the paper verifies for Schnorr proofs alone.
+Remark's condition, which the paper verifies for Schnorr proofs alone. The
+proof of Theorem 5.8 also needs the relation of `ZKP_cmz.is` to agree with
+`R_cmz.is` (Eq. 10) on every statement that reaches extraction, and
+`risNIZKP` takes `R_cmz.is` exactly: hybrid H3 (p. 41) checks the three
+equations of Eq. 10 on the pair `(x₀, u)` that the extractor returns, and an
+accepted `π_is` whose pair fails the check is charged to `Adv^ksnd`; H4 uses
+two of the equations. Knowledge soundness for a larger relation gives a pair
+of that relation only, which need not satisfy them.
 
 **Formalized.** `μCMZ_anonymity` states what the printed proof proves. It adds
 the condition as explicit arguments, which a user of the theorem must supply,
-since no proof of the printed form exists. The arguments are the Remark's
+since the printed proof relies on Remark 5.9 in H₁→H₂ and H₂→H₃, while the
+printed statement omits that condition. The arguments are the Remark's
 "different setup strings (or random oracles)" within one oracle, the mechanism
 the Remark names and not its requirement that simulated proofs "cannot be
 turned into proofs" of the other relation, which has no formal counterpart.
@@ -95,13 +104,22 @@ exist, so Theorem 5.3 and Theorem 1 carry them as well.
 
 - `Piu`, `Pis` and `Pp`, three regions of the hash domain, one per proof
   system.
-- `hiu`, `his` and `hp`, the setup, the prover and the verifier of each
-  system read and write the oracle table inside its region only
+- `his` and `hp`, the setup, the prover and the verifier of `ZKP_cmz.is` and
+  of `ZKP_cmz.p` read and write the oracle table inside their region only
   (`ConfinedSystem`).
 - `hiuSim` and `hpSim`, the same for the simulators of `ZKP_cmz.iu` and
   `ZKP_cmz.p`.
 - `hext`, the extractor of `ZKP_cmz.is` reads the table inside `Pis` only.
-- `hiu_is`, `hiu_p` and `his_p`, the three regions are pairwise disjoint.
+- `hiu_is` and `hiu_p`, `Piu` is disjoint from `Pis` and from `Pp`.
+
+The system `ZKP_cmz.iu` itself needs no region: hybrid H1 replaces its proof
+by a simulated one, at the plain zero-knowledge advantage, before any region
+enters the proof.
+
+The confinement hypotheses `his`, `hp`, `hiuSim`, `hpSim` and `hext`
+quantify over every security parameter and every crs `: G`, while the games of
+the bound run only at the security parameter and the crs `H` of the statement.
+Issue #293 tracks taking these hypotheses at the crs `H` of the statement only.
 
 **Why regions.** They keep the statement faithful to the paper. The paper has
 one random oracle `H_p` for every proof system (§3, p. 24), the anonymity
@@ -263,11 +281,20 @@ inside the zero-knowledge game of `ZKP_cmz.p`.
 
 **The hypotheses.** Theorem 5.8 (p. 40) is printed for any "proof system for
 the relation R ⊇ R_cmz", and its proof holds under the condition of Remark
-5.9, which the paper verifies for Schnorr proofs alone. The theorem states
-what the printed proof proves and takes the condition as hypotheses, since no
-proof of the printed form exists. Each proof system, its simulator or its
-extractor, is confined to its own region of the random-oracle domain, and the
-regions are pairwise disjoint. That is the Remark's "different random
+5.9, which the paper verifies for Schnorr proofs alone. The proof of Theorem
+5.8 also needs the relation of `ZKP_cmz.is` to agree with `R_cmz.is` (Eq. 10)
+on every statement that reaches extraction, and `risNIZKP` takes `R_cmz.is`
+exactly: hybrid H3 (p. 41) checks the three equations of Eq. 10 on the pair
+`(x₀, u)` that the extractor returns, and an accepted `π_is` whose pair fails
+the check is charged to `Adv^ksnd`; H4 uses two of the equations. Knowledge
+soundness for a larger relation gives a pair of that relation only, which need
+not satisfy them. The theorem states
+what the printed proof proves and takes the condition as hypotheses, since the
+printed proof relies on Remark 5.9 in H₁→H₂ and H₂→H₃, while the printed
+statement omits that condition. The simulator of `ZKP_cmz.iu`, the system and
+the extractor of `ZKP_cmz.is`, and the system and the simulator of `ZKP_cmz.p`
+are each confined to their own region of the random-oracle domain, and the
+region of `ZKP_cmz.iu` is disjoint from the other two. That is the Remark's "different random
 oracles" within one oracle, wider than the Schnorr instance. No call site can
 discharge the hypotheses before the compiled Σ-protocols of issue #3 exist.
 
@@ -365,53 +392,5 @@ noncomputable def μCMZAnonSimulator (simIu : ∀ n, RiuSimulator HS (πiu n))
     let Z := x₀ • U' + u' • pp.2.1 + (∑ i, γ i • pp.2.2 i) - CV
     let π ← simP n H (U', pp.2.2, C, Z, φ')
     pure (U', CV, C, π)
-
-/-! ## Theorem 5.8
-
-The bound is the printed one, with `Adv^ksnd` as printed. The hypotheses are
-departures 4 to 7 of the module docstring. Errata item 16 records the
-subscript `ZKP_cmz.iu` printed in the bound of H2, which simulates `π_p`.
-Errata item 17 records the `Adv^simex` of Theorem 1 (§1, p. 4) against the
-`Adv^ksnd` of Theorem 5.8. -/
-
-/-- **O24 Theorem 5.8.** For `gen ≠ 0`, `H ≠ 0`, `(sk, pp) ∈ [K(H)]` and
-`φ(m) = 1`, the anonymity advantage of μCMZ from the empty random-oracle table
-with respect to `μCMZAnonSimulator` is at most the zero-knowledge advantages of
-`ZKP_cmz.iu` and `ZKP_cmz.p` plus the knowledge-soundness advantage of
-`ZKP_cmz.is`, for reductions `A'`, `D'` and `A''`. The arguments `Piu` to
-`his_p` are the condition of Remark 5.9. The printed theorem has no such
-hypothesis and holds for any proof system for `R ⊇ R_cmz`, while its proof
-relies on the Remark, which the paper verifies for Schnorr proofs alone. The
-statement takes the condition as hypotheses because no proof of the printed
-form exists, departure 4 of the module docstring. -/
-theorem μCMZ_anonymity (simIu : ∀ n, RiuSimulator HS (πiu n))
-    (simP : ∀ n, RpSimulator HS (πp n)) (extIs : RisExtractor HS πis)
-    (hgen : gen ≠ 0) {secParam n : ℕ} (H : G) (hH : H ≠ 0) (sk : Key F n)
-    (pp : Params G n) (hkeys : (sk, pp) ∈ support (keygen (F := F) (n := n) H gen))
-    (m : Fin n → F) (φ : Policy F n) (hφ : φ m = true)
-    (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
-    (D : AnonDistinguisher HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer.StA)
-    (Piu Pis Pp : Region HS)
-    (hiu : ConfinedSystem HS (riuNIZKP HS gen H (πiu n)) Piu)
-    (hiuSim : ZKSimulatorConfinedTo (riuSimToZK HS gen H (πiu n) (simIu n)) Piu)
-    (his : ConfinedSystem HS (risNIZKP HS gen H πis) Pis)
-    (hext : TraceExtractor.ConfinedTo (risExtToTrace HS gen H πis extIs) Pis)
-    (hp : ConfinedSystem HS (rpNIZKP HS gen H (πp n)) Pp)
-    (hpSim : ZKSimulatorConfinedTo (rpSimToZK HS gen H (πp n) (simP n)) Pp)
-    (hiu_is : Piu.Disjoint Pis) (hiu_p : Piu.Disjoint Pp) (his_p : Pis.Disjoint Pp) :
-    ∃ (A' : ZKAdversary HS (riuNIZKP HS gen H (πiu n)))
-      (D' : ZKAdversary HS (rpNIZKP HS gen H (πp n)))
-      (A'' : KSNDAdversary HS (risNIZKP HS gen H πis)),
-      AnonAdv HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer D
-          (μCMZAnonSimulator HS gen πiu πis πp simIu simP extIs)
-          (secParam := secParam) (n := n) H sk pp m φ ∅ ≤
-        ZKAdv HS (riuNIZKP HS gen H (πiu n)) (riuDecRel HS gen H (πiu n)) A'
-            (riuSimToZK HS gen H (πiu n) (simIu n)) secParam
-        + ZKAdv HS (rpNIZKP HS gen H (πp n)) (rpDecRel HS gen H (πp n)) D'
-            (rpSimToZK HS gen H (πp n) (simP n)) secParam
-        + (KSNDAdv HS (risNIZKP HS gen H πis)
-            (TraceExtractor.toKSND (risExtToTrace HS gen H πis extIs)) A''
-            (risDecRel HS gen H πis) secParam).toReal := by
-  sorry
 
 end KVAC.Schemes.MicroCMZ
