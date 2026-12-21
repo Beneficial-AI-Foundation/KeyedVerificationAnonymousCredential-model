@@ -181,6 +181,172 @@ extraction to disjoint regions. The reduction serves the simulation region
 from a local table.
 :::
 
+:::theorem "oracle_split" (lean := "KVAC.Core.simulateQ_split_eq_gen, KVAC.Core.simulateQ_split_eq, KVAC.Core.Region.restrict_merge, KVAC.Core.Region.merge_merge_left, KVAC.Core.Region.merge_merge_right, KVAC.Core.Region.restrict_merge_of_disjoint, KVAC.Core.Region.merge_comm_of_disjoint") (parent := "core_zkproof") (tags := "milestone")
+Let one handler answer oracle queries on one shared random-oracle table, and
+let a second handler keep a local table for a region and forward every other
+query to an outer handler with its own table, as the reduction of
+{uses "ksnd_simulation_oracle"}[] does for the simulation region. If, for every
+query and every pair of a local and an outer table, the first handler on the
+merge of the pair equals the second on the pair with its two resulting tables
+merged, then the same equation holds for every computation that makes such
+queries. The lemma `simulateQ_split_eq_gen` states this for any state types and
+any merge function, and `simulateQ_split_eq` is its instance at `Region.merge`,
+which reads the local table inside the region and the outer table outside it.
+The five identities of `Region.restrict` and `Region.merge` say that a merge
+reads its first argument inside the region only and its second argument outside
+it only, that a second region, disjoint from the first, reads the second
+argument of the merge, and that merges at two disjoint regions commute.
+:::
+
+:::proof "oracle_split"
+The second handler, run under the outer handler, is one handler on pairs of a
+local and an outer table. Running a computation under the pair handler equals
+running it under the second handler and then under the outer one. The
+hypothesis says that the merge of the pair turns each query of the pair handler
+into the same query of the first handler. A map of states that commutes with
+every query commutes with the run of every computation, by induction on the
+computation. This gives `simulateQ_split_eq_gen`, and `simulateQ_split_eq`
+takes `Region.merge` for the merge function. Each of the five identities is an
+equality of tables, checked at each point by cases on whether the point lies in
+the region, or in one of the two disjoint regions.
+:::
+
+:::theorem "confined_on_merged_table" (lean := "KVAC.Core.Region.Confined.run_merge, KVAC.Core.Region.Confined.run_merge_of_disjoint, KVAC.Core.map_merge_run_simulateQ_liftM, KVAC.Core.simulationOracleImpl_run_merge") (parent := "core_zkproof") (tags := "milestone")
+Confined computations on a merged table. Regions, confinement, the merge of
+two tables and the reduction's handler `simulationOracleImpl` are those of
+{uses "ksnd_simulation_oracle"}[]. A first table merged with a second reads
+the first inside the region and the second outside it. Fix a region, a local
+table and an outer table. A computation confined to the region, run on the
+local table merged with the outer table, equals its run on the local table,
+with its final table merged with the outer table
+(`Region.Confined.run_merge`). A computation confined to a second region,
+disjoint from the first, run on the same merged table, equals its run on the
+outer table, with the local table merged with its final table
+(`Region.Confined.run_merge_of_disjoint`). Let a `ProbComp` computation return
+a value and a table. Lift it to the carrier `OracleComp (ZKRO H)` and run it
+under the handler `zkROImpl` of {uses "zk_game"}[] from the outer table. With
+the returned table merged with the final outer table, this run equals the
+computation with its returned table merged with the outer table
+(`map_merge_run_simulateQ_liftM`). The handler `simulationOracleImpl` runs a
+simulation-oracle query on the local table and lifts the result. If the query
+is confined to the region, then its run on the merged table equals the run of
+this handler from the local table, under `zkROImpl` from the outer table, with
+its final local table merged with its final outer table
+(`simulationOracleImpl_run_merge`).
+:::
+
+:::proof "confined_on_merged_table"
+By definition, a computation confined to a region runs on a table as it runs
+on that table restricted to the region, with its final table merged with the
+table it started on. Use this on the merged table and on the local table; in
+the disjoint case, on the merged table and on the outer table. The identities
+of {uses "oracle_split"}[] then give the same computation on both sides. A
+lifted computation never queries the random oracle, so its run returns the
+outer table it was given ({uses "runro_lift"}[]). The handler
+`simulationOracleImpl` is the lift of the query's run on the local table, so
+the last statement follows from the lifted case and from the first statement.
+:::
+
+:::theorem "random_oracle_on_merged_table" (lean := "KVAC.Core.Region.merge_not, KVAC.Core.roImpl_run_merge_of_mem, KVAC.Core.roImpl_run_merge_of_not_mem, KVAC.Core.map_merge_run_simulateQ_lift_query, KVAC.Core.regionROImpl_run_merge") (parent := "core_zkproof") (tags := "milestone")
+One random-oracle query on a merged table. Regions, the merge of two tables
+and the reduction's handler `regionROImpl` are those of
+{uses "ksnd_simulation_oracle"}[]. The handler `zkROImpl` is that of
+{uses "zk_game"}[]: its queries are uniform samples and random-oracle points.
+The lazy random oracle `HashSpec.roImpl` is that of
+{uses "random_oracle_hashes"}[]. Fix a region, a local table and an outer
+table. The merge at the complement of the region, with the two tables
+swapped, equals the merge at the region (`Region.merge_not`). At a point of
+the region, the lazy random oracle, run on the local table merged with the
+outer table, equals its run on the local table, with its final table merged
+with the outer table (`roImpl_run_merge_of_mem`). At a point outside the
+region, the same run equals its run on the outer table, with the local table
+merged with its final table (`roImpl_run_merge_of_not_mem`). A handler
+forwards a query when it sends the query on to the outer handler and leaves
+its local table as it is. A forwarded query, run from the local table under
+`zkROImpl` from the outer table, with its final local table merged with its
+final outer table, equals `zkROImpl` on that query from the outer table, with
+the local table merged with its final table
+(`map_merge_run_simulateQ_lift_query`). The handler `regionROImpl` answers a
+point of the region from the lazy random oracle on the local table and
+forwards every other query. For every query, `zkROImpl` on the merged table
+equals the run of `regionROImpl` from the local table, under `zkROImpl` from
+the outer table, with its final local table merged with its final outer
+table (`regionROImpl_run_merge`). This equation needs no hypothesis on the
+region or on the two tables. It is the hypothesis of
+{bpref "oracle_split"}[], with `zkROImpl` as the handler on the shared table
+and as the outer handler, and with `regionROImpl` as the handler that keeps
+the local table.
+:::
+
+:::proof "random_oracle_on_merged_table"
+The merge identity holds at each point, by cases on whether the point is in
+the region. The lazy random oracle of VCV-io answers from the table when the
+table holds the point. Otherwise it samples an answer uniformly and writes
+it at that point. At a point of the region the merged table reads the local
+table, so the two runs hit or miss together. On a hit both return the stored
+answer and leave their tables as they are. On a miss both sample, and
+writing the answer in the merged table gives the local table with the answer
+written, merged with the outer table. The case outside the region is the
+case inside at the complement of the region with the two tables swapped, by
+the merge identity. A forwarded query returns the local table it was given,
+and `zkROImpl` answers the query it was sent. For the equation of
+`regionROImpl`, take cases on the query. A uniform sample is forwarded, and
+on a uniform sample `zkROImpl` returns the table it was given, so both sides
+are the sample paired with the merged table. At a point of the region,
+`regionROImpl` is the lift of the lazy random oracle's run on the local
+table, so the lifted case of {uses "confined_on_merged_table"}[] and the
+case inside the region apply. Every other point is forwarded, and the case
+outside the region applies.
+:::
+
+:::theorem "domain_separated_game_equality" (lean := "KVAC.Core.Region.Confined.run_empty_of_disjoint, KVAC.Core.ksndSimGame_eq_ksndGame_of_domainSeparated") (parent := "core_zkproof") (tags := "milestone")
+The two games under domain separation. Regions, confinement, the merge of
+two tables, domain separation, the game with a simulation oracle and its
+reduction are those of {uses "ksnd_simulation_oracle"}[]. The
+knowledge-soundness game is that of {uses "extraction_game"}[]. A trace
+extractor, and its form as an extractor of that game, are those of
+{uses "trace_extractor"}[]. Let a computation be confined to a region, and
+let a second region share no point with the first. The run of the
+computation from the empty table equals the same run with the empty table
+merged with its final table, at the second region
+(`Region.Confined.run_empty_of_disjoint`). So the computation, run from the
+empty table, leaves the second region empty. Under domain separation, the
+game with a simulation oracle, played by an adversary with a trace
+extractor, is the same program as the knowledge-soundness game played by
+the reduction of that adversary, with the trace extractor as its extractor
+(`ksndSimGame_eq_ksndGame_of_domainSeparated`). The equation is between the
+two programs, so the two games also have the same output distribution.
+:::
+
+:::proof "domain_separated_game_equality"
+For the first statement, take the disjoint case of
+{uses "confined_on_merged_table"}[] with the empty table as the local table
+and as the outer table. The merge of two empty tables is the empty table.
+For the second, rewrite the game with a simulation oracle stage by stage.
+Setup is confined to the region of the system under extraction. By the
+first statement, the game continues from the empty table merged with the
+table that setup leaves, at the simulation region. The reduction starts
+from the empty local table. By {uses "oracle_split"}[], the adversary's run
+on that merged table equals its run under the reduction's two handlers from
+the local table, under the handler of the knowledge-soundness game from the
+outer table, with the final local table merged with the final outer table.
+The hypothesis of the split holds at each query. For a simulation-oracle
+query it is `simulationOracleImpl_run_merge`, since the query is confined
+to the simulation region. For every other query it is the last equation of
+{uses "random_oracle_on_merged_table"}[]. So after the adversary's run the
+game with a simulation oracle holds the final local table merged with the
+final outer table, and the knowledge-soundness game played by the reduction
+holds the final outer table. The extractor reads the region of the system
+under extraction only, and that region reads the outer table of a merge at
+the simulation region. So the extractor on the merged table is the
+extractor on the outer table. The verifier is confined to the same region.
+By the disjoint case, its run on the merged table equals its run on the
+outer table, with the local table merged with its final table. Both games
+drop the verifier's final table. As an extractor of the knowledge-soundness
+game, the trace extractor ignores the adversary. What remains is the
+knowledge-soundness game played by the reduction.
+:::
+
 :::theorem "remark_59" (lean := "KVAC.Core.ksndSimAdv_le_ksndAdv_of_domainSeparated") (parent := "core_zkproof") (tags := "milestone")
 *O24 Remark 5.9.* Under domain separation, the advantage in the
 game with a simulation oracle of {uses "ksnd_simulation_oracle"}[] is bounded by the
@@ -196,14 +362,22 @@ relation, and the Schnorr instance have no formal counterpart.
 :::
 
 :::proof "remark_59"
-Couple the two runs. Throughout, the shared cache of the game with a
+The game with a simulation oracle is the same program as the
+knowledge-soundness game played by the reduction
+({uses "domain_separated_game_equality"}[]). The bound follows from this
+equation. Throughout, the shared cache of the game with a
 simulation oracle equals the reduction's local table on the simulation region
-and the cache of {uses "extraction_game"}[] outside it. Each step preserves
-this, since the simulators of the other systems read and write the simulation
-region only and both tables sample fresh points uniformly. The verifier and
+and the cache of {uses "extraction_game"}[] outside it. This holds after
+setup: setup starts from the empty cache and is confined to the region of
+the system under extraction, which is disjoint from the simulation region,
+so it leaves the simulation region empty, and the reduction's local table
+starts empty. Each step preserves this, since the simulators of the other
+systems read and write the simulation region only
+({uses "confined_on_merged_table"}[]) and both tables sample fresh points
+uniformly ({uses "random_oracle_on_merged_table"}[]). The verifier and
 the extractor read the region of the system under extraction only, which
-disjointness places outside the simulation region, so they receive the same
-input in both games and the two win events agree.
+disjointness places outside the simulation region, so on the shared cache
+each computes what it computes on the cache of the knowledge-soundness game.
 :::
 
 :::theorem "zk_simulation_oracle" (lean := "KVAC.Core.ZKSimSpec, KVAC.Core.ZKSimAdversary, KVAC.Core.zkSimRun, KVAC.Core.ZKSimAdv, KVAC.Core.ZKDomainSeparated, KVAC.Core.zkFwdProveImpl, KVAC.Core.zkSimulationOracleImpl, KVAC.Core.zkRegionROImpl, KVAC.Core.ZKSimAdversary.toZK, KVAC.Core.zkSimAdv_eq_zkAdv_of_domainSeparated") (parent := "core_zkproof") (tags := "milestone")
@@ -225,20 +399,155 @@ query.
 :::
 
 :::proof "zk_simulation_oracle"
-Compare the run of the game with a simulation oracle with the run of the game
-of {uses "zk_game"}[] on the reduction, with the real prover and with the
-simulator alike. Throughout, the shared cache of the first equals the
-reduction's local table on the simulation region and the cache of the second
-outside it. This holds after setup, which is confined to the region of the
-proof system and so leaves the simulation region empty, as the local table is
-at its start. Each query preserves it. The simulators of the other systems
-read and write the simulation region only. The `Prove` oracle, in either
-world, reads and writes the region of the proof system only, which
-disjointness places outside the simulation region. A hash query is answered
-from the table that holds its point, and both tables sample fresh points
-uniformly. Both games discard the caches at the end, so the adversary's bit
-has the same distribution in the two games, in each world, and the two
-advantages are equal.
+Domain separation confines the prover and the simulator of the proof system
+to its region, so every answer of the `Prove` oracle, in either world, is
+confined there too ({uses "prove_oracle_on_merged_table"}[]). Hence, in
+each world, the run of the game with a simulation oracle is the same program
+as the run of the game of {uses "zk_game"}[] on the reduction
+({uses "zk_domain_separated_run_equality"}[]). Throughout, the shared cache
+of the first equals the reduction's local table on the simulation region and
+the cache of the second outside it. This holds after setup, which is
+confined to the region of the proof system and so leaves the simulation
+region empty, as the local table is at its start. Each query preserves it.
+The simulators of the other systems read and write the simulation region
+only. The `Prove` oracle, in either world, reads and writes the region of
+the proof system only, which disjointness places outside the simulation
+region. A hash query is answered from the table that holds its point, and
+both tables sample fresh points uniformly
+({uses "zk_simulation_and_random_oracle_on_merged_table"}[]). Both games
+discard the caches at the end, so the adversary's bit has the same
+distribution in the two games, in each world, and the two advantages are
+equal.
+:::
+
+:::theorem "prove_oracle_on_merged_table" (lean := "KVAC.Core.Region.confined_pure, KVAC.Core.Region.Confined.map, KVAC.Core.zkProveReal_confined, KVAC.Core.zkProveSim_confined, KVAC.Core.hstep_prove") (parent := "core_zkproof") (tags := "milestone")
+One `Prove` query on a merged table. Regions, confinement and the merge of
+two tables are those of {uses "ksnd_simulation_oracle"}[]. The `Prove`
+oracles `zkProveReal` of the real world and `zkProveSim` of the simulated
+world, and the handler `zkROImpl`, are those of {uses "zk_game"}[]. The
+reduction's handler `zkFwdProveImpl` is that of
+{uses "zk_simulation_oracle"}[]: it forwards each `Prove` query to the
+`Prove` oracle of the zero-knowledge game and leaves its local table as it
+is. The computation `pure a` returns `a`, leaves the table as it is, and is
+confined to every region (`Region.confined_pure`). The map of a computation
+confined to a region is confined to that region (`Region.Confined.map`).
+Fix a crs and a region. If the prover at that crs, run under `zkROImpl`, is
+confined to the region on every statement and witness, then every answer of
+`zkProveReal` is confined to the region (`zkProveReal_confined`). If the
+simulator at that crs is confined to the region on every statement, then
+every answer of `zkProveSim` is confined to the region
+(`zkProveSim_confined`). Let every answer of a `Prove` handler at that crs
+be confined to the region, and let a second region share no point with the
+first. Fix a local table and an outer table. For every `Prove` query, the
+handler's answer, run on the local table merged with the outer table at the
+second region, equals the run of `zkFwdProveImpl` from the local table,
+under the `Prove` handler and `zkROImpl` from the outer table, with its
+final local table merged with its final outer table (`hstep_prove`). This
+equation is the hypothesis of {bpref "oracle_split"}[] at a `Prove` query,
+with the `Prove` handler on the shared table, the `Prove` handler and
+`zkROImpl` as the outer handler, and `zkFwdProveImpl` as the handler that
+keeps the local table.
+:::
+
+:::proof "prove_oracle_on_merged_table"
+By definition, a computation confined to a region runs on a table as it runs
+on that table restricted to the region, with its final table merged with the
+table it started on. For `pure a`, the restriction of a table to the region,
+merged with the table, is the table. For a map, apply the function to the
+returned value on both sides of the equation of the computation. An answer of
+`zkProveReal` is the prover's run under `zkROImpl`, with its proof mapped to
+`some`, when the statement and the witness are in the relation, and
+`pure none` otherwise. An answer of `zkProveSim` is the same with the run of
+the simulator. So the first two statements give the next two. For the last
+statement, the run of `zkFwdProveImpl` from the local table is the forwarded
+query, followed by the return of its answer with the local table. Under the
+`Prove` handler and `zkROImpl`, the forwarded query is the answer of the
+`Prove` handler. So the right side is that answer run from the outer table,
+with the local table merged with its final table. The disjoint case of
+{uses "confined_on_merged_table"}[] gives the same for the left side.
+:::
+
+:::theorem "zk_simulation_and_random_oracle_on_merged_table" (lean := "KVAC.Core.zkSimulationOracleImpl_run_merge, KVAC.Core.zkRegionROImpl_run_merge") (parent := "core_zkproof") (tags := "milestone")
+A simulation-oracle query and a query of `ZKRO` on a merged table, under the
+handlers of the zero-knowledge game. Regions, confinement, the merge of two
+tables and the simulation oracle are those of
+{uses "ksnd_simulation_oracle"}[]. The interface `ZKRO` of uniform samples and
+random-oracle points, and its handler `zkROImpl`, are those of
+{uses "zk_game"}[]. The reduction's handlers `zkSimulationOracleImpl` and
+`zkRegionROImpl` are those of {uses "zk_simulation_oracle"}[]. The first runs
+a simulation-oracle query on the local table and lifts the result to the
+interface of the zero-knowledge game. The second answers a point of the region
+from the lazy random oracle on the local table and forwards every other query.
+Fix a crs, a `Prove` handler at that crs, a region, a local table and an outer
+table. Let a query of the simulation oracle at that crs be confined to the
+region. The simulation oracle's answer to the query, run on the local table
+merged with the outer table at the region, equals the run of
+`zkSimulationOracleImpl` on the query from the local table, under the `Prove`
+handler and `zkROImpl` from the outer table, with its final local table merged
+with its final outer table (`zkSimulationOracleImpl_run_merge`). For every
+query of `ZKRO`, the answer of `zkROImpl`, run on the merged table, equals the
+run of `zkRegionROImpl` on the query from the local table, under the `Prove`
+handler and `zkROImpl` from the outer table, with its final local table merged
+with its final outer table (`zkRegionROImpl_run_merge`). This equation needs
+no hypothesis on the region or on the two tables. The two equations are the
+hypothesis of {bpref "oracle_split"}[] at a simulation-oracle query and at a
+query of `ZKRO`, with the simulation oracle and `zkROImpl` on the shared
+table, the `Prove` handler and `zkROImpl` as the outer handler, and
+`zkSimulationOracleImpl` and `zkRegionROImpl` as the handlers that keep the
+local table.
+:::
+
+:::proof "zk_simulation_and_random_oracle_on_merged_table"
+The run of `zkSimulationOracleImpl` from the local table is the simulation
+oracle's run on the local table, lifted to the interface of the
+zero-knowledge game. That run never queries the random oracle. Under the
+`Prove` handler and `zkROImpl`, each of its uniform samples is a uniform
+sample that leaves the outer table as it is. So the right side of the first
+equation is the run on the local table, with its final table merged with the
+outer table. The first statement of {uses "confined_on_merged_table"}[] gives
+the same for the left side. The run of `zkRegionROImpl` from the local table
+is the run of `regionROImpl` on the local table, lifted from the interface
+`ZKRO` to that of the zero-knowledge game. A computation lifted in this way
+makes no `Prove` query, so the `Prove` handler and `zkROImpl` together run it
+as `zkROImpl` alone does. So the second equation is the last equation of
+{uses "random_oracle_on_merged_table"}[].
+:::
+
+:::theorem "zk_domain_separated_run_equality" (lean := "KVAC.Core.zkSimRun_eq_zkRun_of_domainSeparated") (parent := "core_zkproof") (tags := "milestone")
+The two runs of the zero-knowledge game under domain separation. Regions and
+confinement are those of {uses "ksnd_simulation_oracle"}[]. The run of the
+zero-knowledge game with a given `Prove` oracle is that of
+{uses "zk_game"}[]. The run with a simulation oracle, domain separation and
+the reduction are those of {uses "zk_simulation_oracle"}[]. Fix an adversary
+with a simulation oracle, a security parameter and a `Prove` oracle. Under
+domain separation, suppose that every answer of the `Prove` oracle, at every
+crs of that security parameter, is confined to the region of the proof
+system. Then the run with a simulation oracle and this `Prove` oracle is the
+same program as the run of the zero-knowledge game with the same `Prove`
+oracle, played by the reduction of the adversary
+(`zkSimRun_eq_zkRun_of_domainSeparated`). The equation is between the two
+programs, so the two runs also have the same output distribution.
+:::
+
+:::proof "zk_domain_separated_run_equality"
+Rewrite the run with a simulation oracle stage by stage. Setup is confined to
+the region of the proof system, which shares no point with the simulation
+region. By the first statement of {uses "domain_separated_game_equality"}[],
+the run continues from the empty table merged with the table that setup
+leaves, at the simulation region. The reduction starts from the empty local
+table. By {uses "oracle_split"}[], the adversary's run on that merged table
+equals its run under the reduction's three handlers from the local table,
+under the `Prove` oracle and `zkROImpl` from the outer table, with the final
+local table merged with the final outer table. The hypothesis of the split
+holds at each query. For a `Prove` query it is the last equation of
+{uses "prove_oracle_on_merged_table"}[], since the answers of the `Prove`
+oracle are confined to the region of the proof system, which is disjoint
+from the simulation region. For a simulation-oracle query it is the first
+equation of {uses "zk_simulation_and_random_oracle_on_merged_table"}[],
+since domain separation confines the query to the simulation region. For a
+query of `ZKRO` it is the second equation of the same node. Both runs return
+the adversary's bit and drop their final tables, so they are the same
+program.
 :::
 
 # Keyed setup
