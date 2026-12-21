@@ -11,8 +11,8 @@ import KVAC.Schemes.MicroCMZ.Anonymity.HybridIu
 The proof of Theorem 5.8 (O24 §5.4, p. 41) passes from hybrid H1 to hybrid H2,
 in which the simulator of `ZKP_cmz.p` makes `π_p`. It bounds the step by the
 zero-knowledge advantage of an adversary `D′` against `ZKP_cmz.p`. This file
-holds the step for μCMZ. `D′` is `ZKSimAdversary.toZK` applied to `anonPRedSim`
-of `Anonymity/Reductions.lean` and the domain-separation record `dsP`.
+holds the step for μCMZ. `D′` is `ZKSimAdversary.toZKIn` applied to `anonPRedSim`
+of `Anonymity/Reductions.lean` at the region `Piu` of the simulator of `ZKP_cmz.iu`.
 
 - `zkSimRun_real_anonPRedSim`. The real world of the zero-knowledge game of
   `ZKP_cmz.p` with the simulation oracle `riuSimulationOracleP`, played by
@@ -27,9 +27,9 @@ issuance `anonPRedSim` asks the simulation oracle for `π_iu`, and the oracle
 answers with the simulator of `ZKP_cmz.iu`, with no guard, as `h1Usr₁` does. At
 a presentation it asks the `Prove` oracle for `π_p`, and by `rpRel_present`
 the pair it sends is in `R_cmz.p` whenever `φ' m = true`, so the oracle answers
-with a proof. The third follows from them and from
-`zkSimAdv_eq_zkAdv_of_domainSeparated` with the record `dsP`. The hypotheses
-on the regions of the random oracle enter there only.
+with a proof. The third follows from them and from `zkSimAdv_eq_zkAdv_of_confined`,
+whose hypotheses are asked at the crs that setup returns, here `H` only. The
+hypotheses on the regions of the random oracle enter there only.
 
 O24 §5.4, p. 41 says that an adversary `D′` against zero knowledge can be built
 and does not write it out. `D′` runs the simulator of `ZKP_cmz.iu` itself, on
@@ -376,33 +376,44 @@ theorem zkSimRun_sim_anonPRedSim (simIu : ∀ n, RiuSimulator HS (πiu n))
   zkSimRun_anonPRedSim HS gen πiu πis πp simIu H sk pp m φ issuer D _ _
     (fun s? φ' c => anonPRedSimPresentImpl_run_sim HS gen πiu πis πp simIu simP H pp m s? φ' c)
 
-/-- **The step from H1 to H2 of Theorem 5.8** (O24 §5.4, p. 41). Fix the crs `H`, a pair
-of simulators `simIu` and `simP`, an issuer, a distinguisher, an attribute vector `m`, a
-predicate `φ`, and regions `Piu` and `Pp` such that the simulator `simIu n` of `ZKP_cmz.iu` is
-confined to `Piu`, the proof system `ZKP_cmz.p` and its simulator `simP n` are confined to
-`Pp`, and the two regions are disjoint. Then the distinguishing advantage between the hybrids
-`hybridH1` and `hybridH2` equals the zero-knowledge advantage `ZKAdv` of
-`D′ = (anonPRedSim …).toZK (dsP …)` against `ZKP_cmz.p` with the simulator `simP n`. Each of
-the two advantages is the absolute difference of the probabilities that its two games output
-`true`. -/
+/-- **The step from H1 to H2 of Theorem 5.8** (O24 §5.4, p. 41). Fix the credential crs `H`,
+a pair of simulators `simIu` and `simP`, an issuer, a distinguisher, an attribute vector `m`,
+a predicate `φ`, and regions `Piu` and `Pp` such that, at the crs `H`, the simulator `simIu n`
+of `ZKP_cmz.iu` is confined to `Piu` (`hiuSim`), the prover of `ZKP_cmz.p` (`hpProve`) and its
+simulator `simP n` (`hpSim`) are confined to `Pp`, and the two regions are disjoint (`hiu_p`).
+Then the distinguishing advantage between the hybrids `hybridH1` and `hybridH2` equals the
+zero-knowledge advantage `ZKAdv` of `D′ = (anonPRedSim …).toZKIn Piu` against `ZKP_cmz.p`
+with the simulator `simP n`. Each of the two advantages is the absolute difference of the
+probabilities that its two games output `true`. Nothing is asked at a crs other than `H`:
+the setup of `ZKP_cmz.p` returns `H` only. -/
 theorem advantage_H1_H2 (simIu : ∀ n, RiuSimulator HS (πiu n))
     (simP : ∀ n, RpSimulator HS (πp n)) {secParam n : ℕ} (H : G) (sk : Key F n)
     (pp : Params G n) (m : Fin n → F) (φ : Policy F n)
     (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
     (D : AnonDistinguisher HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer.StA)
     (Piu Pp : Region HS)
-    (hiuSim : ZKSimulatorConfinedTo (riuSimToZK HS gen H (πiu n) (simIu n)) Piu)
-    (hp : ConfinedSystem HS (rpNIZKP HS gen H (πp n)) Pp)
-    (hpSim : ZKSimulatorConfinedTo (rpSimToZK HS gen H (πp n) (simP n)) Pp)
+    (hiuSim : ∀ x : RiuStmt G F n, Piu.Confined (simIu n H x))
+    (hpProve : ∀ (x : RpStmt G F n) (w : RpWitness F n),
+      Pp.Confined (simulateQ (zkROImpl HS) ((πp n).prove H x w)))
+    (hpSim : ∀ x : RpStmt G F n, Pp.Confined (simP n H x))
     (hiu_p : Piu.Disjoint Pp) :
     ProbComp.boolDistAdvantage
         (hybridH1 HS gen πiu πis πp simIu (secParam := secParam) H sk pp m φ issuer D)
         (hybridH2 HS gen πiu πis πp simIu simP (secParam := secParam) H sk pp m φ issuer D) =
       ZKAdv HS (rpNIZKP HS gen H (πp n)) (rpDecRel HS gen H (πp n))
-          ((anonPRedSim HS gen πiu πis πp simIu H sk pp m φ issuer D).toZK
-            (dsP HS gen πiu πp simIu simP H Piu Pp hiuSim hp hpSim hiu_p))
+          ((anonPRedSim HS gen πiu πis πp simIu H sk pp m φ issuer D).toZKIn Piu)
           (rpSimToZK HS gen H (πp n) (simP n)) secParam := by
-  rw [← zkSimAdv_eq_zkAdv_of_domainSeparated, ZKSimAdv,
+  -- the setup of `ZKP_cmz.p` returns the crs `H` only
+  have hcrs : ∀ crs ∈ support ((simulateQ (zkROImpl HS)
+      ((rpNIZKP HS gen H (πp n)).setup secParam)).run' ∅), crs = H := by
+    intro crs h
+    simpa [rpNIZKP, ProofSystemFor.toNIZKPSyntax] using h
+  rw [← zkSimAdv_eq_zkAdv_of_confined _ _ _ _ secParam hiu_p
+      (by simpa using Region.confined_pure Pp H)
+      (fun crs h q => by have e := (hcrs crs h).symm; subst e; exact hiuSim q)
+      (fun crs h x w => by have e := (hcrs crs h).symm; subst e; exact hpProve x w)
+      (fun crs h x => by have e := (hcrs crs h).symm; subst e; exact hpSim x),
+    ZKSimAdv,
     zkSimRun_real_anonPRedSim HS gen πiu πis πp simIu H sk pp m φ issuer D,
     zkSimRun_sim_anonPRedSim HS gen πiu πis πp simIu simP H sk pp m φ issuer D]
 

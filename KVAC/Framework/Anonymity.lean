@@ -20,7 +20,9 @@ user `KVAC.I.Usr(pp, m, φ)` or the issuance simulator `Sim.I(pp, φ)`, which do
 not know `m`. A distinguisher `D` then receives `A`'s state and queries a
 `Present` oracle that answers either with the honest presentation
 `KVAC.P.Usr(pp, m, σ, φ')` or with the presentation simulator `Sim.P(st_Sim, φ')`.
-The advantage is the distinguishing advantage between the two worlds.
+The advantage is the distinguishing advantage between the two worlds: `AnonAdv`
+is `boolDistAdvantage`, the absolute difference of the two probabilities, as
+Definition 4.4 prints it.
 
 ## Departures from the paper's notation
 
@@ -59,7 +61,7 @@ The advantage is the distinguishing advantage between the two worlds.
 - **One random-oracle table.** The issuer adversary, the distinguisher, the
   honest user and the simulator share one lazily sampled random oracle, threaded
   through every step. The simulator runs in `StateT HS.spec.QueryCache ProbComp`,
-  so that it may read and reprogram the table, the power O24 §3.3 grants a
+  so that it may read and reprogram the table, the power §3.3 grants a
   simulator.
 - **Negligibility over instance families.** The definition asks for one
   simulator making the advantage negligible in `λ` for all efficient `A, D` at
@@ -85,13 +87,23 @@ The advantage is the distinguishing advantage between the two worlds.
   `ExtractablePoly`.
 - **The predicate of a presentation.** The paper's oracle line answers
   `Present_b(φ')` with `KVAC.P.Usr(pp, m, σ, φ)` and `Sim.P(st_Sim, φ)`, the
-  issuance predicate. The module passes the queried `φ'`, since the check
-  `φ'(m) = 1` is on `φ'` and a presentation under the issuance predicate alone
-  would make the oracle's argument idle.
-- **Absolute value.** The paper writes the advantage as a signed difference of
-  the two probabilities. `AnonAdv` is `boolDistAdvantage`, their absolute
-  difference, the reading under which the quantification over distinguishers
-  is symmetric in the two worlds.
+  issuance predicate, after the check `φ'(m) = 1`, so `φ'` gates the answer. The
+  module passes the queried `φ'`, since a presentation answers a request under
+  `φ'`: the user's `π_p` proves `φ'` for that presentation. For two predicates
+  `φ' ≠ φ` that both hold of `m` the two readings can answer with presentations
+  of different statements: in μCMZ the predicate is part of the statement of
+  `π_p`. The queried reading is the stronger one (an argument on paper, not
+  formalized). Given `A` and `D` of the printed game, let `A` add `φ` and `m`,
+  which it receives, to `st_A`, and let `D'` run `D`, answer a request `φ'` with
+  `none` itself when `φ'(m) = 0`, and request `φ` otherwise. In both worlds `D`
+  then sees the answers of the printed game, so the two advantages are equal,
+  with the same simulator and no more `Present` queries. After a failed issuance
+  every answer is `none` in either reading, and a request that `D'` answers
+  itself leaves the table unchanged, as a failed check of the printed oracle
+  does. Anonymity in the queried reading for every `A` and `D` thus gives it in
+  the printed reading. For a class of adversaries restricted in cost, the
+  transfer also needs the class to contain the wrapped pair, which stores `m` and
+  `φ`, evaluates `φ'(m)` at each request and forwards the other queries of `D`.
 -/
 
 namespace KVAC.Framework
@@ -132,7 +144,7 @@ move that opens the interaction and sends the request `μ`. `simI₂` is the mov
 that receives the issuer's response `σ'` and closes the interaction with
 `st_Sim`, or rejects. `Sim.P(st_Sim, φ')` is not interactive and is `simP`.
 All three run in the random-oracle state monad, so they can read and
-reprogram the oracle table, the power O24 §3.3 grants a simulator. A simulator
+reprogram the oracle table, the power §3.3 grants a simulator. A simulator
 without it would define a stronger notion than the paper's. -/
 structure AnonSimulator (HS : HashSpec) (kvac : KVACSyntax (OracleComp (ZKRO HS))) where
   /-- The simulator state `st_Sim`, selected by the crs. -/
@@ -198,10 +210,12 @@ abbrev AnonComp (HS : HashSpec) (S : Type) : Type → Type :=
   StateT (HS.spec.QueryCache × Option S) ProbComp
 
 /-- `Present_b(φ')` of Definition 4.4, generic in the world. The oracle "checks if
-`φ'(m)` holds for `m`, and if so returns" the presentation `pres s φ'` computed
-from the stored state `s`. World `b = 0` supplies the honest `KVAC.P.Usr` on the
-credential, world `b = 1` supplies `Sim.P` on the simulator state. A failed
-issuance (`none` state) answers `none`. -/
+`φ'(m)` holds for `m`", and if so returns the presentation `pres s φ'` computed
+from the stored state `s`. The printed oracle presents under the issuance
+predicate `φ` instead (module docstring, *The predicate of a presentation*).
+World `b = 0` supplies the honest `KVAC.P.Usr` on the credential, world `b = 1`
+supplies `Sim.P` on the simulator state. A failed issuance (`none` state)
+answers `none`. -/
 def anonPresentImpl (HS : HashSpec) (kvac : KVACSyntax (OracleComp (ZKRO HS)))
     {secParam n : Nat} (crs : kvac.Crs secParam n) (m : kvac.MsgVec crs) {S : Type}
     (pres : S → kvac.Pred crs → StateT HS.spec.QueryCache ProbComp (kvac.PresentMsg crs)) :
