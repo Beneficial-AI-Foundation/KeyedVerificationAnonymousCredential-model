@@ -12,6 +12,7 @@ import KVAC.Schemes.MicroCMZ.Credential
 import KVAC.Schemes.MicroCMZ.CredentialCorrectness
 import KVAC.Schemes.MicroCMZ.CredentialGames
 import KVAC.Schemes.MicroCMZ.Anonymity
+import KVAC.Schemes.MicroCMZ.Anonymity.Reductions
 import KVAC.Schemes.MicroCMZ.Extractability
 
 import KVAC.Schemes.MicroCMZ.AGMPolynomial
@@ -69,6 +70,9 @@ Files delivered under `KVAC/Schemes/MicroCMZ/`:
   core, the Equations 17 to 22 polynomial layer, the game trace with its
   case events, and the Theorem 5.11 statements.
 - `Anonymity.lean` — Section 5.4, the Theorem 5.8 statement and its simulator.
+- `Anonymity/Reductions.lean` — Section 5.4, the three reductions of the proof of
+  Theorem 5.8, the simulation oracle of hybrid H2 and the domain-separation
+  records of hybrids H2 and H3.
 - `Extractability.lean` — Section 5.5, the proof systems at the sampled crs, the
   candidate `Z` and the single-user extraction adversary.
 
@@ -154,7 +158,7 @@ response first and solves for the commitment; special soundness
 subtracts two accepting transcripts.
 :::
 
-:::definition "mucmz_construction" (lean := "KVAC.Schemes.MicroCMZ.credIssueCoins, KVAC.Schemes.MicroCMZ.credPresentCoins, KVAC.Schemes.MicroCMZ.credBases, KVAC.Schemes.MicroCMZ.credIssueUsr₁, KVAC.Schemes.MicroCMZ.credIssueSrv, KVAC.Schemes.MicroCMZ.credIssueUsr₂, KVAC.Schemes.MicroCMZ.credPresentUsr, KVAC.Schemes.MicroCMZ.credPresentSrv, KVAC.Schemes.MicroCMZ.μCMZCredKeyedSetup, KVAC.Schemes.MicroCMZ.μCMZCredentialSyntax, KVAC.Schemes.MicroCMZ.nonemptyMsg_μCMZCredentialSyntax") (parent := "cmz_construction") (tags := "paper, O24 Fig 9")
+:::definition "mucmz_construction" (lean := "KVAC.Schemes.MicroCMZ.credIssueCoins, KVAC.Schemes.MicroCMZ.credPresentCoins, KVAC.Schemes.MicroCMZ.credBases, KVAC.Schemes.MicroCMZ.credIssueCommit, KVAC.Schemes.MicroCMZ.credPresentElems, KVAC.Schemes.MicroCMZ.credIssueUsr₁, KVAC.Schemes.MicroCMZ.credIssueSrv, KVAC.Schemes.MicroCMZ.credIssueUsr₂, KVAC.Schemes.MicroCMZ.credPresentUsr, KVAC.Schemes.MicroCMZ.credPresentSrv, KVAC.Schemes.MicroCMZ.μCMZCredKeyedSetup, KVAC.Schemes.MicroCMZ.μCMZCredentialSyntax, KVAC.Schemes.MicroCMZ.nonemptyMsg_μCMZCredentialSyntax") (parent := "cmz_construction") (tags := "paper, O24 Fig 9")
 *O24 Figure 9.* The μCMZ keyed-verification credential system
 construction (a variant of `MAC_GGM`), instantiating the KVAC syntax
 {uses "kvac_syntax"}[] from an algebraic MAC {uses "algebraic_mac"}[]; the boxed
@@ -1009,6 +1013,43 @@ The §3.3 simulator of `ZKP_cmz.iu` at the crs `H`
 {uses "ksnd_simulation_oracle"}[] with respect to
 `ZKP_cmz.is`, the oracle the issuer holds when it produces `π_is` in hybrid H3
 of Theorem 5.8, where {bpref "remark_59"}[] applies.
+:::
+
+:::definition "mucmz_domain_separation" (lean := "KVAC.Schemes.MicroCMZ.riuSimulationOracleP, KVAC.Schemes.MicroCMZ.dsIs, KVAC.Schemes.MicroCMZ.dsP") (parent := "cmz_anonymity") (tags := "milestone")
+The §3.3 simulator of `ZKP_cmz.iu` at the crs `H`
+({uses "mucmz_simulators_extractor"}[]) as the simulation oracle of
+{uses "zk_simulation_oracle"}[] with respect to `ZKP_cmz.p`, the oracle that
+the reduction of hybrid H2 of Theorem 5.8 (O24 §5.4, p. 41) runs inside the
+zero-knowledge game of `ZKP_cmz.p`. With it, the domain-separation records of
+hybrids H3 and H2, assembled from the region hypotheses of
+{bpref "mucmz_anonymity"}[]. For H3, the record of
+{uses "ksnd_simulation_oracle"}[] for `ZKP_cmz.is` and the oracle
+{uses "mucmz_remark_59_oracle"}[]: the simulator of `ZKP_cmz.iu` in one region,
+the setup, the verifier and the extractor of `ZKP_cmz.is` in a disjoint one.
+For H2, the record of zero knowledge with a simulation oracle for `ZKP_cmz.p`
+and the oracle above: the simulator of `ZKP_cmz.iu` in one region, the setup,
+the prover and the simulator of `ZKP_cmz.p` in a disjoint one.
+:::
+
+:::definition "mucmz_anonymity_reductions" (lean := "KVAC.Schemes.MicroCMZ.defaultRisProof, KVAC.Schemes.MicroCMZ.anonIuRedPresentImpl, KVAC.Schemes.MicroCMZ.anonIuRed, KVAC.Schemes.MicroCMZ.anonPRedSimPresentImpl, KVAC.Schemes.MicroCMZ.anonPRedSim, KVAC.Schemes.MicroCMZ.anonIsRedSim") (parent := "cmz_anonymity") (tags := "milestone")
+The three reductions of the proof of Theorem 5.8 (O24 §5.4, p. 41). Each runs
+the issuance of the anonymity game of {uses "kvac_anonymity"}[] for the
+credential {uses "mucmz_construction"}[] with the issuer, at the crs `H` of the
+statement, inside a game of one proof system
+({uses "mucmz_proof_systems_fixed_crs"}[]), and forwards the random-oracle
+queries to that game. `A′` plays the zero-knowledge game of
+{uses "zk_game"}[] for `ZKP_cmz.iu`. It asks the `Prove` oracle for `π_iu` on
+`(C', X, φ)` with the witness `(m, s)`, and answers the `Present` queries of the
+distinguisher with the honest presentation. The adversary of hybrid H2 plays
+the game of {uses "zk_simulation_oracle"}[] for `ZKP_cmz.p` with the simulation
+oracle of {uses "mucmz_domain_separation"}[]. It takes `π_iu` from that oracle
+and answers each `Present` query with a `π_p` from the `Prove` oracle, and
+`ZKSimAdversary.toZK` with the record `dsP` makes it `D′`. The adversary of
+hybrid H3 plays the game of {uses "ksnd_simulation_oracle"}[] for `ZKP_cmz.is`
+with the simulation oracle {uses "mucmz_remark_59_oracle"}[]. It takes `π_iu`
+from that oracle and outputs the statement and the proof `π_is` of the issuer's
+answer, or the statement `(0, 0, 0, 0)` and a fixed proof when the issuer gives
+no answer, and `KSNDSimAdversary.toKSND` with the record `dsIs` makes it `A″`.
 :::
 
 :::definition "mucmz_anonymity_simulator" (lean := "KVAC.Schemes.MicroCMZ.μCMZSimState, KVAC.Schemes.MicroCMZ.μCMZAnonSimulator") (parent := "cmz_anonymity") (tags := "milestone")
