@@ -62,8 +62,9 @@ the oracle table. `toKSND` makes it a `KSNDExtractor`, so the printed
 `Adv^ksnd` applies to it.
 
 **What the theorem asks of the extractor.** The extractor `extIs` is a
-field of `μCMZProofSystems`, the record of proof systems that the theorem takes. `μCMZAnonSimulator` runs this `extIs`, and the
-knowledge-soundness term of the bound is `Adv^ksnd` of this `extIs`. §3.3 asks
+field of `μCMZProofSystems`, the record of proof systems that the theorem takes.
+`μCMZAnonSimulator` runs this `extIs`, and the knowledge-soundness term of the
+bound is `Adv^ksnd` of this `extIs`. §3.3 asks
 that "there exists an extractor". That some extractor of `ZKP_cmz.is` has a
 negligible advantage says nothing about `extIs`: the extractor that returns
 `none` loses whenever the verifier accepts. A user of the theorem owes
@@ -338,6 +339,32 @@ set_option autoImplicit false
 
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [SampleableType F]
 variable {G : Type} [DecidableEq G] [SampleableGroup F G]
+/-! ## Instances of Theorem 5.8 -/
+
+/-- An instance of the quantifier prefix of Definition 4.4 for μCMZ with `n`
+attributes: a crs `H ≠ 0`, keys in the support of key generation, an attribute
+vector `m` and a predicate `φ` with `φ(m) = 1`. Unlike the framework's
+`AnonInstance` it holds no random-oracle table: setup and key generation of μCMZ
+make no oracle query, so the games start from the empty one (departure 7). -/
+structure μCMZInstance (F : Type) [Field F] [Fintype F] [DecidableEq F] [SampleableType F]
+    {G : Type} [DecidableEq G] [SampleableGroup F G] (gen : G) (n : ℕ) where
+  /-- The credential crs. -/
+  H : G
+  /-- The crs is nonzero. -/
+  hH : H ≠ 0
+  /-- The secret key. -/
+  sk : Key F n
+  /-- The public parameters. -/
+  pp : Params G n
+  /-- `(sk, pp) ∈ [K(H)]`. -/
+  hkeys : (sk, pp) ∈ support (keygen (F := F) (n := n) H gen)
+  /-- The attribute vector. -/
+  m : Fin n → F
+  /-- The predicate. -/
+  φ : Policy F n
+  /-- `φ(m) = 1`. -/
+  hφ : φ m = true
+
 variable (HS : HashSpec) (gen : G)
 
 /-! ## The proof systems as §3.3 objects
@@ -552,5 +579,71 @@ noncomputable def μCMZAnonSimulator (simIu : ∀ n, RiuSimulator HS (πiu n))
     let Z := x₀ • U' + u' • pp.2.1 + (∑ i, γ i • pp.2.2 i) - CV
     let π ← simP n H (U', pp.2.2, C, Z, φ')
     pure (U', CV, C, π)
+
+/-! ## The proof systems of Theorem 5.8 -/
+
+/-- The three proof systems of μCMZ, with the simulators and the extractor that
+`μCMZAnonSimulator` runs. The record holds algorithms only and says nothing about
+their security. -/
+structure μCMZProofSystems (HS : HashSpec) (G F : Type) [Field F] [Fintype F] [DecidableEq F]
+    [SampleableType F] [DecidableEq G] [SampleableGroup F G] where
+  /-- `ZKP_cmz.iu`, the proof system of the user's issuance proof. -/
+  iu : ∀ n, RiuProofSystem HS G F n
+  /-- `ZKP_cmz.is`, the proof system of the server's issuance proof. -/
+  is : RisProofSystem HS G F
+  /-- `ZKP_cmz.p`, the proof system of the presentation proof. -/
+  p : ∀ n, RpProofSystem HS G F n
+  /-- The zero-knowledge simulator of `ZKP_cmz.iu`. -/
+  simIu : ∀ n, RiuSimulator HS (iu n)
+  /-- The zero-knowledge simulator of `ZKP_cmz.p`. -/
+  simP : ∀ n, RpSimulator HS (p n)
+  /-- The trace extractor of `ZKP_cmz.is`. -/
+  extIs : RisExtractor HS is
+
+section Advantages
+
+variable {HS}
+
+/-! ## The advantages of Theorem 5.8
+
+The left-hand side of Theorem 5.8 and the three terms of its bound, which the games
+over families of `Anonymity/Cost.lean` also take. They are
+abbreviations, so they unfold in proofs. -/
+
+/-- The credential system μCMZ of Figure 9 over the proof systems `Z`. -/
+noncomputable abbrev μCMZProofSystems.credential (Z : μCMZProofSystems HS G F) (gen : G) :=
+  μCMZCredentialSyntax F HS gen Z.iu Z.is Z.p
+
+/-- `Adv^anon_{μCMZ,A,D}` of Definition 4.4 (O24 §4.3, p. 30) at the instance `I`,
+with respect to the simulator `μCMZAnonSimulator` over `Z`, with the games started
+from the empty random-oracle table. -/
+noncomputable abbrev μCMZProofSystems.anonAdv (Z : μCMZProofSystems HS G F) {gen : G} {n : ℕ}
+    (I : μCMZInstance F gen n) (issuer : AnonIssuer HS (Z.credential gen))
+    (D : AnonDistinguisher HS (Z.credential gen) issuer.StA) (secParam : ℕ) : ℝ :=
+  AnonAdv HS (Z.credential gen) issuer D
+    (μCMZAnonSimulator HS gen Z.iu Z.is Z.p Z.simIu Z.simP Z.extIs)
+    (secParam := secParam) (n := n) I.H I.sk I.pp I.m I.φ ∅
+
+/-- `Adv^zk_{ZKP_cmz.iu,A}` (O24 §5.4, p. 40) at the crs `H`, with respect to the
+simulator `sim`, for `R_cmz.iu` exactly. -/
+noncomputable abbrev riuZKAdv {gen H : G} {n : ℕ} {π : RiuProofSystem HS G F n}
+    (A : ZKAdversary HS (riuNIZKP HS gen H π)) (sim : RiuSimulator HS π) (secParam : ℕ) : ℝ :=
+  ZKAdv HS (riuNIZKP HS gen H π) (riuDecRel HS gen H π) A (riuSimToZK HS gen H π sim) secParam
+
+/-- `Adv^zk_{ZKP_cmz.p,A}` (O24 §5.4, p. 40) at the crs `H`, with respect to the
+simulator `sim`, for `R_cmz.p` exactly. -/
+noncomputable abbrev rpZKAdv {gen H : G} {n : ℕ} {π : RpProofSystem HS G F n}
+    (A : ZKAdversary HS (rpNIZKP HS gen H π)) (sim : RpSimulator HS π) (secParam : ℕ) : ℝ :=
+  ZKAdv HS (rpNIZKP HS gen H π) (rpDecRel HS gen H π) A (rpSimToZK HS gen H π sim) secParam
+
+/-- `Adv^ksnd_{ZKP_cmz.is,A}` (O24 §5.4, p. 40) at the crs `H`, with respect to the
+trace extractor `ext`, for `R_cmz.is` exactly. -/
+noncomputable abbrev risKSNDAdv {gen H : G} {π : RisProofSystem HS G F}
+    (A : KSNDAdversary HS (risNIZKP HS gen H π)) (ext : RisExtractor HS π) (secParam : ℕ) :
+    ENNReal :=
+  KSNDAdv HS (risNIZKP HS gen H π) (TraceExtractor.toKSND (risExtToTrace HS gen H π ext)) A
+    (risDecRel HS gen H π) secParam
+
+end Advantages
 
 end KVAC.Schemes.MicroCMZ

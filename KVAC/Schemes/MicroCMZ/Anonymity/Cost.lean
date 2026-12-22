@@ -81,26 +81,11 @@ structure AdvAt (lam : ℕ) where
   D : AnonDistinguisher (HS lam)
     (μCMZCredentialSyntax (F lam) (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam)) issuer.StA
 
-/-- An instance of the quantifier prefix of Definition 4.4 at `lam`: a crs `H ≠ 0`, which
-is what the setup of μCMZ returns (`mem_support_setup`), keys in the support of key
-generation, an attribute vector `m` and a predicate `φ` with `φ(m) = 1`. -/
-structure InstAt (lam : ℕ) where
-  /-- The crs. -/
-  H : G lam
-  /-- The crs is nonzero. -/
-  hH : H ≠ 0
-  /-- The secret key. -/
-  sk : Key (F lam) (n lam)
-  /-- The public parameters. -/
-  pp : Params (G lam) (n lam)
-  /-- `(sk, pp)` is in the support of key generation at `H`. -/
-  hkeys : (sk, pp) ∈ support (keygen (F := F lam) (n := n lam) H (gen lam))
-  /-- The attribute vector. -/
-  m : Fin (n lam) → F lam
-  /-- The predicate. -/
-  φ : Policy (F lam) (n lam)
-  /-- `φ(m) = 1`. -/
-  hφ : φ m = true
+/-- An instance of the quantifier prefix of Definition 4.4 at `lam`, `μCMZInstance` at the
+group, the generator and the attribute count of `lam`: a crs `H ≠ 0`, which is what the setup
+of μCMZ returns (`mem_support_setup`), keys in the support of key generation, an attribute
+vector `m` and a predicate `φ` with `φ(m) = 1`. -/
+abbrev InstAt (lam : ℕ) : Type := μCMZInstance (F lam) (gen lam) (n lam)
 
 /-- An anonymity adversary at `lam` with an instance. -/
 structure AnonAt (lam : ℕ) where
@@ -200,6 +185,15 @@ end Reductions
 
 /-! ## The four games over families -/
 
+variable {HS πiu πis πp} in
+/-- The proof systems of μCMZ at the security parameter `lam`, with their simulators and
+extractor, as the record `μCMZProofSystems` of Theorem 5.8. -/
+abbrev μCMZProofSystemsAt (simIu : ∀ lam k, RiuSimulator (HS lam) (πiu lam k))
+    (simP : ∀ lam k, RpSimulator (HS lam) (πp lam k))
+    (extIs : ∀ lam, RisExtractor (HS lam) (πis lam)) (lam : ℕ) :
+    μCMZProofSystems (HS lam) (G lam) (F lam) :=
+  ⟨πiu lam, πis lam, πp lam, simIu lam, simP lam, extIs lam⟩
+
 /-- The anonymity game of Definition 4.4 for μCMZ with the simulator `μCMZAnonSimulator`.
 At `lam` the advantage of a family `A` is `AnonAdv` at the instance of `A lam`, from the
 empty random-oracle table. -/
@@ -207,41 +201,28 @@ noncomputable def anonGame (simIu : ∀ lam k, RiuSimulator (HS lam) (πiu lam k
     (simP : ∀ lam k, RpSimulator (HS lam) (πp lam k))
     (extIs : ∀ lam, RisExtractor (HS lam) (πis lam)) :
     SecurityGame (∀ lam, AnonAt HS gen n πiu πis πp lam) where
-  advantage A lam := ENNReal.ofReal
-    (AnonAdv (HS lam)
-      (μCMZCredentialSyntax (F lam) (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam))
-      (A lam).adv.issuer (A lam).adv.D
-      (μCMZAnonSimulator (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam) (simIu lam)
-        (simP lam) (extIs lam))
-      (secParam := lam) (n := n lam) (A lam).inst.H (A lam).inst.sk (A lam).inst.pp
-      (A lam).inst.m (A lam).inst.φ ∅)
+  advantage A lam := ENNReal.ofReal ((μCMZProofSystemsAt simIu simP extIs lam).anonAdv
+    (A lam).inst (A lam).adv.issuer (A lam).adv.D lam)
 
 /-- Zero knowledge of `ZKP_cmz.iu` with the simulator `simIu`. At `lam` the advantage of
 a family `B` is `ZKAdv` at the crs of `B lam`. -/
 noncomputable def zkIuGame (simIu : ∀ lam k, RiuSimulator (HS lam) (πiu lam k)) :
     SecurityGame (∀ lam, IuAt HS gen n πiu lam) where
   advantage B lam := ENNReal.ofReal
-    (ZKAdv (HS lam) (riuNIZKP (HS lam) (gen lam) (B lam).H (πiu lam (n lam)))
-      (riuDecRel (HS lam) (gen lam) (B lam).H (πiu lam (n lam))) (B lam).A
-      (riuSimToZK (HS lam) (gen lam) (B lam).H (πiu lam (n lam)) (simIu lam (n lam))) lam)
+    (riuZKAdv (gen := gen lam) (B lam).A (simIu lam (n lam)) lam)
 
 /-- Zero knowledge of `ZKP_cmz.p` with the simulator `simP`. At `lam` the advantage of a
 family `B` is `ZKAdv` at the crs of `B lam`. -/
 noncomputable def zkPGame (simP : ∀ lam k, RpSimulator (HS lam) (πp lam k)) :
     SecurityGame (∀ lam, PAt HS gen n πp lam) where
   advantage B lam := ENNReal.ofReal
-    (ZKAdv (HS lam) (rpNIZKP (HS lam) (gen lam) (B lam).H (πp lam (n lam)))
-      (rpDecRel (HS lam) (gen lam) (B lam).H (πp lam (n lam))) (B lam).A
-      (rpSimToZK (HS lam) (gen lam) (B lam).H (πp lam (n lam)) (simP lam (n lam))) lam)
+    (rpZKAdv (gen := gen lam) (B lam).A (simP lam (n lam)) lam)
 
 /-- Knowledge soundness of `ZKP_cmz.is` with the trace extractor `extIs`. At `lam` the
 advantage of a family `B` is `KSNDAdv` at the crs of `B lam`. -/
 noncomputable def ksndIsGame (extIs : ∀ lam, RisExtractor (HS lam) (πis lam)) :
     SecurityGame (∀ lam, IsAt HS gen πis lam) where
-  advantage B lam :=
-    KSNDAdv (HS lam) (risNIZKP (HS lam) (gen lam) (B lam).H (πis lam))
-      (TraceExtractor.toKSND (risExtToTrace (HS lam) (gen lam) (B lam).H (πis lam) (extIs lam)))
-      (B lam).A (risDecRel (HS lam) (gen lam) (B lam).H (πis lam)) lam
+  advantage B lam := risKSNDAdv (gen := gen lam) (B lam).A (extIs lam) lam
 
 /-! ## Efficiency classes
 

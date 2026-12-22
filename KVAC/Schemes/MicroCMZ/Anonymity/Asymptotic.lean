@@ -68,7 +68,8 @@ reductions `A′`, `D′` and `A″` of `A` at its instances (`anonIuRedFam`, `a
 `hIs`), then the anonymity advantage of `A` with
 respect to `μCMZAnonSimulator` is negligible. The other hypotheses are `gen lam ≠ 0` and
 the part of the condition of Remark 5.9 that hybrids H2 and H3 use, at every security
-parameter, with regions indexed by the security parameter (`hgen` to `hiu_p`). Each
+parameter, with regions indexed by the security parameter (`hgen`, the regions and
+`hsep`, the record `μCMZProofSystems.SeparatedAt` at each security parameter). Each
 confinement hypothesis is asked at every nonzero `H` and, at each, of the algorithms run at
 the crs `H` only, as in `μCMZ_anonymity` (departure 4 of `Anonymity.lean`). A proof system
 that leaves its region at the crs `0` only meets them. The regions do not depend on `H`;
@@ -101,18 +102,8 @@ theorem μCMZ_anonymity_negligible_of_reductions
     (simP : ∀ lam k, RpSimulator (HS lam) (πp lam k))
     (extIs : ∀ lam, RisExtractor (HS lam) (πis lam))
     (hgen : ∀ lam, gen lam ≠ 0) (Piu Pis Pp : ∀ lam, Region (HS lam))
-    (hiuSim : ∀ lam (H : G lam), H ≠ 0 → ∀ x : RiuStmt (G lam) (F lam) (n lam),
-      (Piu lam).Confined (simIu lam (n lam) H x))
-    (hisVerify : ∀ lam (H : G lam), H ≠ 0 → ∀ (x : RisStmt (G lam)) (π : (πis lam).Proof),
-      (Pis lam).Confined (simulateQ (zkROImpl (HS lam)) ((πis lam).verify H x π)))
-    (hext : ∀ lam (H : G lam), H ≠ 0 → ∀ (x : RisStmt (G lam)) (π : (πis lam).Proof)
-      (c : (HS lam).Cache), extIs lam H x π c = extIs lam H x π ((Pis lam).restrict c))
-    (hpProve : ∀ lam (H : G lam), H ≠ 0 → ∀ (x : RpStmt (G lam) (F lam) (n lam))
-      (w : RpWitness (F lam) (n lam)),
-      (Pp lam).Confined (simulateQ (zkROImpl (HS lam)) ((πp lam (n lam)).prove H x w)))
-    (hpSim : ∀ lam (H : G lam), H ≠ 0 → ∀ x : RpStmt (G lam) (F lam) (n lam),
-      (Pp lam).Confined (simP lam (n lam) H x))
-    (hiu_is : ∀ lam, (Piu lam).Disjoint (Pis lam)) (hiu_p : ∀ lam, (Piu lam).Disjoint (Pp lam))
+    (hsep : ∀ lam (H : G lam), H ≠ 0 →
+      (μCMZProofSystemsAt simIu simP extIs lam).SeparatedAt (n lam) H (Piu lam) (Pis lam) (Pp lam))
     (A : ∀ lam, AnonAt HS gen n πiu πis πp lam)
     (hIu : negligible ((zkIuGame HS gen n πiu simIu).advantage (anonIuRedFam A)))
     (hP : negligible ((zkPGame HS gen n πp simP).advantage (anonPRedFam simIu Piu A)))
@@ -120,11 +111,8 @@ theorem μCMZ_anonymity_negligible_of_reductions
     negligible ((anonGame HS gen n πiu πis πp simIu simP extIs).advantage A) := by
   refine negligible_of_le (fun lam => ?_) (negligible_add (negligible_add hIu hP) hIs)
   -- the inequality at `lam` is `μCMZ_anonymity`
-  let I := (A lam).inst
-  have h := μCMZ_anonymity ⟨πiu lam, πis lam, πp lam, simIu lam, simP lam, extIs lam⟩ (hgen lam)
-    (secParam := lam) ⟨I.H, I.hH, I.sk, I.pp, I.hkeys, I.m, I.φ, I.hφ⟩ (A lam).adv.issuer
-    (A lam).adv.D ⟨hiu_is lam, hiu_p lam, hiuSim lam _ I.hH, hisVerify lam _ I.hH,
-      hext lam _ I.hH, hpProve lam _ I.hH, hpSim lam _ I.hH⟩
+  have h := μCMZ_anonymity (μCMZProofSystemsAt simIu simP extIs lam) (hgen lam)
+    (secParam := lam) (A lam).inst (A lam).adv.issuer (A lam).adv.D (hsep lam _ (A lam).inst.hH)
   exact (ENNReal.ofReal_le_ofReal h).trans
     (ENNReal.ofReal_add_le.trans (add_le_add ENNReal.ofReal_add_le ENNReal.ofReal_toReal_le))
 
@@ -351,7 +339,8 @@ theorem μCMZ_anonymity_secureAgainst (simIu : ∀ lam k, RiuSimulator (HS lam) 
       (A lam) _ (hAbud lam) (Piu lam)⟩
   -- the advantages of the three families are negligible, by the premises at their classes
   exact μCMZ_anonymity_negligible_of_reductions HS gen n πiu πis πp simIu simP extIs hgen Piu
-    Pis Pp hiuSim hisVerify hext hpProve hpSim hiu_is hiu_p A (hzkIu _ hIu) (hzkP _ hP)
+    Pis Pp (fun lam H hH => ⟨hiu_is lam, hiu_p lam, hiuSim lam H hH, hisVerify lam H hH,
+      hext lam H hH, hpProve lam H hH, hpSim lam H hH⟩) A (hzkIu _ hIu) (hzkP _ hP)
     (hksndIs _ hIs)
 
 /-- **Conditional anonymity for one adversary family.** Under the hypotheses of

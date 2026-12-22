@@ -1680,7 +1680,7 @@ supplied numbers it reads and of constants, so {uses "kvac_polybounded_closure"}
 bounds it. Each transform is monotone in the cost.
 :::
 
-:::theorem "mucmz_anonymity_of_reductions" (lean := "KVAC.Schemes.MicroCMZ.μCMZ_anonymity_negligible_of_reductions") (parent := "cmz_anonymity") (tags := "milestone")
+:::theorem "mucmz_anonymity_of_reductions" (lean := "KVAC.Schemes.MicroCMZ.μCMZProofSystemsAt, KVAC.Schemes.MicroCMZ.μCMZ_anonymity_negligible_of_reductions") (parent := "cmz_anonymity") (tags := "milestone")
 Theorem 5.8 over the security parameter without efficiency classes. Let `A` be
 any family of anonymity adversaries with their instances
 ({uses "mucmz_anonymity_families"}[]), one at each security parameter. Suppose
