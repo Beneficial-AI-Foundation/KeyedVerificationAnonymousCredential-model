@@ -399,7 +399,8 @@ end EfficiencyClasses
 Each table computes a proposed bound from a source cost and the parameters of the
 reduction. Lean checks monotonicity and preservation of polynomial bounds given polynomial
 inputs (`CostClasses.lean`). The caller supplies the times and proves the inequalities
-`htIu`, `htP` and `htIs` between those numbers and the tables. Nothing checks a time against
+`htIu`, `htP` and `htIs` between those numbers and the tables, the fields of
+`μCMZSuppliedTimes.ReductionsBounded`. Nothing checks a time against
 the execution of a program. Lean derives the external query bounds from the code and the
 source and primitive budgets (`Budgets.lean`).
 
@@ -539,6 +540,99 @@ The section *Running-time transforms* lists the slack. -/
 def anonIsRedTime (tSimIu tProveIs tRegion : ℕ → ℕ) (lam : ℕ) (c : AnonCost) : ℕ :=
   c.time + (anonCommitTime n lam + tSimIu lam) + (1 + tProveIs lam) +
     (c.q₁ + c.q₂) * (tRegion lam + 1)
+
+/-! ## The supplied costs
+
+The costed theorems take two records of supplied numbers, and each has the records of what is
+assumed of it.
+- `μCMZPrimitiveCosts`: the costs of the algorithms that the reductions run, with polynomial
+  bounds (`μCMZPrimitiveCosts.PolyBounded`) and with the hash budgets that the code of the
+  proof systems keeps (`μCMZPrimitiveCosts.BoundsHashQueries`).
+- `μCMZSuppliedTimes`: the costs of the adversary families, with the inequalities between
+  the times of the reductions and their tables (`μCMZSuppliedTimes.ReductionsBounded`). -/
+
+/-- The supplied costs of the algorithms that the reductions run, as functions of the security
+parameter: two hash budgets and six running times. Nothing ties a running time to the code. -/
+structure μCMZPrimitiveCosts where
+  /-- The hash budget of one run of `πp.prove`. -/
+  kp : ℕ → ℕ
+  /-- The hash budget of one run of `πis.verify`. -/
+  kv : ℕ → ℕ
+  /-- The running time of `πp.prove`. -/
+  tProveP : ℕ → ℕ
+  /-- The running time of `πis.verify`. -/
+  tVerifyIs : ℕ → ℕ
+  /-- The running time of the simulator of `ZKP_cmz.iu`. -/
+  tSimIu : ℕ → ℕ
+  /-- The running time of the prover behind `defaultRisProof`. -/
+  tProveIs : ℕ → ℕ
+  /-- The running time of one evaluation of a predicate. -/
+  tPred : ℕ → ℕ
+  /-- The running time of one test of the region of the simulator of `ZKP_cmz.iu`. -/
+  tRegion : ℕ → ℕ
+
+/-- Every component of the primitive costs `c` is polynomially bounded. -/
+structure μCMZPrimitiveCosts.PolyBounded (c : μCMZPrimitiveCosts) : Prop where
+  /-- `kp` is polynomially bounded. -/
+  kp : Framework.PolyBounded c.kp
+  /-- `kv` is polynomially bounded. -/
+  kv : Framework.PolyBounded c.kv
+  /-- `tProveP` is polynomially bounded. -/
+  tProveP : Framework.PolyBounded c.tProveP
+  /-- `tVerifyIs` is polynomially bounded. -/
+  tVerifyIs : Framework.PolyBounded c.tVerifyIs
+  /-- `tSimIu` is polynomially bounded. -/
+  tSimIu : Framework.PolyBounded c.tSimIu
+  /-- `tProveIs` is polynomially bounded. -/
+  tProveIs : Framework.PolyBounded c.tProveIs
+  /-- `tPred` is polynomially bounded. -/
+  tPred : Framework.PolyBounded c.tPred
+  /-- `tRegion` is polynomially bounded. -/
+  tRegion : Framework.PolyBounded c.tRegion
+
+/-- The code of the proof systems `Z` keeps the hash budgets of `c` at `n` attributes, at every
+security parameter, every crs, `0` included, and every input. -/
+structure μCMZPrimitiveCosts.BoundsHashQueries (c : μCMZPrimitiveCosts) : Prop where
+  /-- One run of `πp.prove` makes at most `kp` hash queries. -/
+  hkp_prove : ∀ lam H x w,
+    IsQueryBoundP (((Z lam).p (n lam)).prove H x w) isHash (c.kp lam)
+  /-- One run of `πis.verify` makes at most `kv` hash queries. -/
+  hkv_verify : ∀ lam H x π, IsQueryBoundP ((Z lam).is.verify H x π) isHash (c.kv lam)
+
+/-- The supplied costs of the anonymity adversaries and the supplied running times of the
+adversaries of the three proof systems, each a function of the whole family. Nothing ties them
+to the code. -/
+structure μCMZSuppliedTimes where
+  /-- The cost of a family of anonymity adversaries, without its instances. -/
+  cost : (∀ lam, AdvAt Z gen lam) → ℕ → AnonCost
+  /-- The running time of a family of zero-knowledge adversaries of `ZKP_cmz.iu`. -/
+  timeIu : (∀ lam, IuAt Z gen n lam) → ℕ → ℕ
+  /-- The running time of a family of zero-knowledge adversaries of `ZKP_cmz.p`. -/
+  timeP : (∀ lam, PAt Z gen n lam) → ℕ → ℕ
+  /-- The running time of a family of knowledge-soundness adversaries of `ZKP_cmz.is`. -/
+  timeIs : (∀ lam, IsAt Z gen lam) → ℕ → ℕ
+
+variable {Z gen n} in
+/-- The supplied running time of each reduction is at most its table at the primitive costs `c`,
+for every efficient family (`EffAnon`) whose instances are in the class `Inst`. `Piu` is the
+region of the simulator of `ZKP_cmz.iu`, which `D′` and `A″` use. These are inequalities
+between supplied numbers, and nothing checks them against the code. -/
+structure μCMZSuppliedTimes.ReductionsBounded (T : μCMZSuppliedTimes Z gen n)
+    (c : μCMZPrimitiveCosts) (Piu : ∀ lam, Region (HS lam))
+    (Inst : (∀ lam, InstAt (F := F) gen n lam) → Prop) : Prop where
+  /-- The time of `A′` is at most `anonIuRedTime`. -/
+  htIu : ∀ A, EffAnon T.cost A → Inst (fun l => (A l).inst) → ∀ lam,
+    T.timeIu (anonIuRedFam A) lam ≤
+      anonIuRedTime n c.tVerifyIs c.tProveP c.tPred lam (T.cost (fun l => (A l).adv) lam)
+  /-- The time of `D′` is at most `anonPRedTime`. -/
+  htP : ∀ A, EffAnon T.cost A → Inst (fun l => (A l).inst) → ∀ lam,
+    T.timeP (anonPRedFam Piu A) lam ≤
+      anonPRedTime n c.kv c.tVerifyIs c.tSimIu c.tPred c.tRegion lam
+        (T.cost (fun l => (A l).adv) lam)
+  /-- The time of `A″` is at most `anonIsRedTime`. -/
+  htIs : ∀ A, EffAnon T.cost A → Inst (fun l => (A l).inst) → ∀ lam,
+    T.timeIs (anonIsRedFam Piu A) lam ≤
+      anonIsRedTime n c.tSimIu c.tProveIs c.tRegion lam (T.cost (fun l => (A l).adv) lam)
 
 /-! ## Steps, carriers and predicates
 

@@ -117,14 +117,15 @@ theorem μCMZ_anonymity_negligible_of_reductions
 /-- **Theorem 5.8 over the security parameter.** The anonymity game of μCMZ with the
 simulator `μCMZAnonSimulator` over the proof systems `Z` is secure against the
 efficient families of anonymity adversaries with their instances, `EffAnon` for the cost
-`cost`, whose instances are in the class `Inst`. The hypotheses are `gen lam ≠ 0` and the
+`T.cost`, whose instances are in the class `Inst`. The hypotheses are `gen lam ≠ 0` and the
 part of the condition of Remark 5.9 that hybrids H2 and H3 use, at every security parameter,
 with regions indexed by the security parameter (`hgen` and `hsep`), and those below.
 
 Lean derives the external query bounds for `A′`, `D′` and `A″` from their code, the source
-budgets and the hash budgets `kp` and `kv` for one run of `πp.prove` and `πis.verify`
-(`hkp_prove`, `hkv_verify`). It derives polynomial bounds on the supplied reduction
-times from the time inequalities and polynomial bounds on the inputs to the tables.
+budgets and the hash budgets `c.kp` and `c.kv` for one run of `πp.prove` and `πis.verify`
+(`hhash`, with the fields `hkp_prove` and `hkv_verify`). It derives polynomial bounds on the
+supplied reduction times from the time inequalities and polynomial bounds on the inputs to
+the tables.
 
 The budgets of a family are asked at its own instances, on the runs of the interaction
 (`AnonAt.ReachBudgeted`, through `BudgetedFam`): at every answer of the oracles and every
@@ -137,27 +138,27 @@ also `0`, and at every statement and witness or proof, as for an algorithm bound
 input. The reductions run them at the crs of the instance, and `πis.verify` on the proof
 that the issuer sends, in a statement that holds its `U'` and `V'`.
 
-The caller proves `htIu`, `htP` and `htIs`. Each compares a supplied reduction time
-with a proposed bound computed from the source cost. These comparisons apply only to
-families in `EffAnon` whose instance families satisfy `Inst`. Reachable budgets alone
-do not suffice. All five components of the supplied source cost must have polynomial
-bounds. The hypothesis `hn` bounds `n` polynomially, and `hkp` through `hRegion` bound
-`kp`, `kv` and the auxiliary times.
+The caller proves `hT`, whose fields are `htIu`, `htP` and `htIs`. Each compares a supplied
+reduction time with a proposed bound computed from the source cost. These comparisons apply
+only to families in `EffAnon` whose instance families satisfy `Inst`. Reachable budgets alone
+do not suffice. All five components of the supplied source cost must have polynomial bounds.
+The hypothesis `hn` bounds `n` polynomially, and `hc` bounds every component of the primitive
+costs `c`.
 
 `Inst` is an arbitrary property of instance families. It may constrain `H`, keys,
 attributes or predicates. Even when `Inst` allows all families, the time inequalities
 and the conclusion still require `EffAnon` for the pair under consideration.
 
-The statement is relative to the supplied `cost`, `timeIu`, `timeP` and `timeIs`, which
-are arbitrary functions, and to the classes that they define (`Cost.lean`, *Efficiency
+The statement is relative to the supplied `cost`, `timeIu`, `timeP` and `timeIs` of `T`,
+which are arbitrary functions, and to the classes that they define (`Cost.lean`, *Efficiency
 classes*). It is an implication between statements about these classes, and nothing
-identifies the classes with the probabilistic polynomial-time adversaries of the paper.
-To apply it to an intended set of adversaries, a caller owes that every intended family
-with its instances is in `EffAnon cost` and has its instances in `Inst`, and that each
-proof system is secure against all of its class `EffIu timeIu`, `EffP timeP` or
-`EffIs timeIs`. Under these hypotheses the reductions of each admitted pair belong to
-their target classes. The security premises cover every member of those classes, even
-one outside the image of the corresponding reduction.
+identifies the classes with the probabilistic polynomial-time adversaries of the paper. To
+apply it to an intended set of adversaries, a caller owes that every intended family with its
+instances is in `EffAnon T.cost` and has its instances in `Inst`, and that each proof system
+is secure against all of its class `EffIu T.timeIu`, `EffP T.timeP` or `EffIs T.timeIs`.
+Under these hypotheses the reductions of each admitted pair belong to their target classes.
+The security premises cover every member of those classes, even one outside the image of the
+corresponding reduction.
 
 Setting all three target times to zero makes the inequalities automatic. The target
 classes then require only the existence of polynomial query bounds. Even with zero
@@ -208,7 +209,7 @@ with independent coins conditional only on `(Γ, H)`. Here `Γ` is supplied and 
 `pure H`, without further randomness or oracle queries. All three protocols receive `H`.
 Only `risRel` and `rpRel` use it (Equations 10 and 11). `riuRel` ignores it (Equation 9).
 
-The quantifiers. Each family in `EffIu timeIu`, `EffP timeP` or `EffIs timeIs` supplies
+The quantifiers. Each family in `EffIu T.timeIu`, `EffP T.timeP` or `EffIs T.timeIs` supplies
 one nonzero `H` per security parameter. Each of `hzkIu`, `hzkP` and `hksndIs` asks that
 every family in its class have negligible advantage. The bound may depend on the family.
 A negligible estimate uniform over supported `H` for the relevant adversaries would suffice
@@ -259,67 +260,44 @@ theorem μCMZ_anonymity_secureAgainst
     {Piu Pis Pp : ∀ lam, Region (HS lam)}
     (hsep : ∀ lam (H : G lam), H ≠ 0 →
       (Z lam).SeparatedAt (n lam) H (Piu lam) (Pis lam) (Pp lam))
-    -- the hash budgets of one run of `πp.prove` and of `πis.verify`, at every input
-    (kp kv : ℕ → ℕ)
-    (hkp_prove : ∀ lam H x w, IsQueryBoundP (((Z lam).p (n lam)).prove H x w) isHash (kp lam))
-    (hkv_verify : ∀ lam H x π, IsQueryBoundP ((Z lam).is.verify H x π) isHash (kv lam))
-    -- supplied running times: one run of `πp.prove`, of `πis.verify`, of the simulator of
-    -- `ZKP_cmz.iu` and of the prover behind `defaultRisProof`, one evaluation of a predicate,
-    -- one test of the region `Piu lam`; then the polynomial bounds
-    (tProveP tVerifyIs tSimIu tProveIs tPred tRegion : ℕ → ℕ)
-    (hkp : PolyBounded kp) (hkv : PolyBounded kv)
-    (hProveP : PolyBounded tProveP) (hVerifyIs : PolyBounded tVerifyIs)
-    (hSimIu : PolyBounded tSimIu) (hProveIs : PolyBounded tProveIs) (hPred : PolyBounded tPred)
-    (hRegion : PolyBounded tRegion)
-    -- supplied costs of the anonymity adversaries and running times of the adversaries of the
-    -- three proof systems
-    (cost : (∀ lam, AdvAt Z gen lam) → ℕ → AnonCost)
-    (timeIu : (∀ lam, IuAt Z gen n lam) → ℕ → ℕ) (timeP : (∀ lam, PAt Z gen n lam) → ℕ → ℕ)
-    (timeIs : (∀ lam, IsAt Z gen lam) → ℕ → ℕ)
-    -- a class of families of instances; assumed, for the efficient families whose instances are
-    -- in the class: the running time of each reduction is at most its transform
-    (Inst : (∀ lam, InstAt (F := F) gen n lam) → Prop)
-    (htIu : ∀ A, EffAnon cost A → Inst (fun l => (A l).inst) → ∀ lam,
-      timeIu (anonIuRedFam A) lam ≤
-        anonIuRedTime n tVerifyIs tProveP tPred lam (cost (fun l => (A l).adv) lam))
-    (htP : ∀ A, EffAnon cost A → Inst (fun l => (A l).inst) → ∀ lam,
-      timeP (anonPRedFam Piu A) lam ≤
-        anonPRedTime n kv tVerifyIs tSimIu tPred tRegion lam (cost (fun l => (A l).adv) lam))
-    (htIs : ∀ A, EffAnon cost A → Inst (fun l => (A l).inst) → ∀ lam,
-      timeIs (anonIsRedFam Piu A) lam ≤
-        anonIsRedTime n tSimIu tProveIs tRegion lam (cost (fun l => (A l).adv) lam))
+    -- the supplied costs of the algorithms that the reductions run: polynomial bounds, and the
+    -- hash budgets of one run of `πp.prove` and of `πis.verify` at every input
+    {c : μCMZPrimitiveCosts} (hc : c.PolyBounded) (hhash : c.BoundsHashQueries Z n)
+    -- the supplied costs of the adversaries and a class of families of instances; assumed, for
+    -- the efficient families whose instances are in the class: the running time of each
+    -- reduction is at most its transform
+    (T : μCMZSuppliedTimes Z gen n) (Inst : (∀ lam, InstAt (F := F) gen n lam) → Prop)
+    (hT : T.ReductionsBounded c Piu Inst)
     -- each admitted family supplies a nonzero H at each parameter and has negligible advantage
-    (hzkIu : (zkIuGame Z gen n).secureAgainst (EffIu timeIu))
-    (hzkP : (zkPGame Z gen n).secureAgainst (EffP timeP))
-    (hksndIs : (ksndIsGame Z gen).secureAgainst (EffIs timeIs)) :
-    (anonGame Z gen n).secureAgainst fun A => EffAnon cost A ∧ Inst (fun l => (A l).inst) := by
+    (hzkIu : (zkIuGame Z gen n).secureAgainst (EffIu T.timeIu))
+    (hzkP : (zkPGame Z gen n).secureAgainst (EffP T.timeP))
+    (hksndIs : (ksndIsGame Z gen).secureAgainst (EffIs T.timeIs)) :
+    (anonGame Z gen n).secureAgainst fun A => EffAnon T.cost A ∧ Inst (fun l => (A l).inst) := by
   rintro A ⟨⟨hAeff, hAbud⟩, hInst⟩
   -- polynomial bounds on the four query budgets of the cost of the adversary family
   have ⟨_, hbound, hle⟩ := hAeff
   obtain ⟨-, hq₁, hq₂, hqD, hqP⟩ := hbound.mono hle
   -- the family of `A′` is in `EffIu`: its running time by the transform, then its query
   -- budgets, derived from those of `A`
-  have hIu : EffIu timeIu (anonIuRedFam A) :=
-    ⟨(anonIuRedWithCost tVerifyIs tProveP tPred cost timeIu Inst
-        htIu).efficientFor_image (A := ⟨A, ⟨hAeff, hAbud⟩, hInst⟩) hAeff
-      (anonIuRedTime_costClassMap n tVerifyIs tProveP tPred hn hVerifyIs hProveP hPred),
-    fun _ => 1, _, PolyBounded.const 1, (((hq₁.add hq₂).add hkv).add hqD).add (hqP.mul hkp),
-    fun lam => anonIuRed_isQueryBoundP_of_reachBudgeted (A lam) _
-      (hAbud lam) (kp lam) (kv lam) (hkp_prove lam) (hkv_verify lam)⟩
+  have hIu : EffIu T.timeIu (anonIuRedFam A) :=
+    ⟨(anonIuRedWithCost hT).efficientFor_image (A := ⟨A, ⟨hAeff, hAbud⟩, hInst⟩) hAeff
+      (anonIuRedTime_costClassMap n _ _ _ hn hc.tVerifyIs hc.tProveP hc.tPred),
+    fun _ => 1, _, PolyBounded.const 1,
+    (((hq₁.add hq₂).add hc.kv).add hqD).add (hqP.mul hc.kp),
+    fun lam => anonIuRed_isQueryBoundP_of_reachBudgeted (A lam) _ (hAbud lam) (c.kp lam)
+      (c.kv lam) (hhash.hkp_prove lam) (hhash.hkv_verify lam)⟩
   -- the family of `D′` is in `EffP`
-  have hP : EffP timeP (anonPRedFam Piu A) :=
-    ⟨(anonPRedWithCost Piu kv tVerifyIs tSimIu tPred tRegion cost
-        timeP Inst htP).efficientFor_image (A := ⟨A, ⟨hAeff, hAbud⟩, hInst⟩) hAeff
-      (anonPRedTime_costClassMap n kv tVerifyIs tSimIu tPred tRegion hn hkv hVerifyIs hSimIu
-        hPred hRegion),
-    _, _, hqP, ((hq₁.add hq₂).add hkv).add hqD,
-    fun lam => anonPRedSim_toZK_isQueryBoundP_of_reachBudgeted (A lam) _ (hAbud lam) (kv lam)
-      (hkv_verify lam) (Piu lam)⟩
+  have hP : EffP T.timeP (anonPRedFam Piu A) :=
+    ⟨(anonPRedWithCost hT).efficientFor_image (A := ⟨A, ⟨hAeff, hAbud⟩, hInst⟩) hAeff
+      (anonPRedTime_costClassMap n _ _ _ _ _ hn hc.kv hc.tVerifyIs hc.tSimIu hc.tPred
+        hc.tRegion),
+    _, _, hqP, ((hq₁.add hq₂).add hc.kv).add hqD,
+    fun lam => anonPRedSim_toZK_isQueryBoundP_of_reachBudgeted (A lam) _ (hAbud lam) (c.kv lam)
+      (hhash.hkv_verify lam) (Piu lam)⟩
   -- the family of `A″` is in `EffIs`
-  have hIs : EffIs timeIs (anonIsRedFam Piu A) :=
-    ⟨(anonIsRedWithCost Piu tSimIu tProveIs tRegion cost timeIs Inst
-        htIs).efficientFor_image (A := ⟨A, ⟨hAeff, hAbud⟩, hInst⟩) hAeff
-      (anonIsRedTime_costClassMap n tSimIu tProveIs tRegion hn hSimIu hProveIs hRegion),
+  have hIs : EffIs T.timeIs (anonIsRedFam Piu A) :=
+    ⟨(anonIsRedWithCost hT).efficientFor_image (A := ⟨A, ⟨hAeff, hAbud⟩, hInst⟩) hAeff
+      (anonIsRedTime_costClassMap n _ _ _ hn hc.tSimIu hc.tProveIs hc.tRegion),
     _, hq₁.add hq₂,
     fun lam => anonIsRedSim_toKSND_isQueryBoundP_of_reachBudgeted (A lam) _ (hAbud lam) (Piu lam)⟩
   -- the advantages of the three families are negligible, by the premises at their classes
@@ -355,37 +333,18 @@ theorem μCMZ_anonymity_negligible
     {Piu Pis Pp : ∀ lam, Region (HS lam)}
     (hsep : ∀ lam (H : G lam), H ≠ 0 →
       (Z lam).SeparatedAt (n lam) H (Piu lam) (Pis lam) (Pp lam))
-    (kp kv : ℕ → ℕ)
-    (hkp_prove : ∀ lam H x w, IsQueryBoundP (((Z lam).p (n lam)).prove H x w) isHash (kp lam))
-    (hkv_verify : ∀ lam H x π, IsQueryBoundP ((Z lam).is.verify H x π) isHash (kv lam))
-    (tProveP tVerifyIs tSimIu tProveIs tPred tRegion : ℕ → ℕ)
-    (hkp : PolyBounded kp) (hkv : PolyBounded kv)
-    (hProveP : PolyBounded tProveP) (hVerifyIs : PolyBounded tVerifyIs)
-    (hSimIu : PolyBounded tSimIu) (hProveIs : PolyBounded tProveIs) (hPred : PolyBounded tPred)
-    (hRegion : PolyBounded tRegion)
-    (cost : (∀ lam, AdvAt Z gen lam) → ℕ → AnonCost)
-    (timeIu : (∀ lam, IuAt Z gen n lam) → ℕ → ℕ) (timeP : (∀ lam, PAt Z gen n lam) → ℕ → ℕ)
-    (timeIs : (∀ lam, IsAt Z gen lam) → ℕ → ℕ)
-    (Inst : (∀ lam, InstAt (F := F) gen n lam) → Prop)
-    (htIu : ∀ A, EffAnon cost A → Inst (fun l => (A l).inst) → ∀ lam,
-      timeIu (anonIuRedFam A) lam ≤
-        anonIuRedTime n tVerifyIs tProveP tPred lam (cost (fun l => (A l).adv) lam))
-    (htP : ∀ A, EffAnon cost A → Inst (fun l => (A l).inst) → ∀ lam,
-      timeP (anonPRedFam Piu A) lam ≤
-        anonPRedTime n kv tVerifyIs tSimIu tPred tRegion lam (cost (fun l => (A l).adv) lam))
-    (htIs : ∀ A, EffAnon cost A → Inst (fun l => (A l).inst) → ∀ lam,
-      timeIs (anonIsRedFam Piu A) lam ≤
-        anonIsRedTime n tSimIu tProveIs tRegion lam (cost (fun l => (A l).adv) lam))
-    (hzkIu : (zkIuGame Z gen n).secureAgainst (EffIu timeIu))
-    (hzkP : (zkPGame Z gen n).secureAgainst (EffP timeP))
-    (hksndIs : (ksndIsGame Z gen).secureAgainst (EffIs timeIs))
-    (B : ∀ lam, AdvAt Z gen lam) (hB : SecurityGame.EfficientFor cost PolyBoundedCost B)
+    {c : μCMZPrimitiveCosts} (hc : c.PolyBounded) (hhash : c.BoundsHashQueries Z n)
+    (T : μCMZSuppliedTimes Z gen n) (Inst : (∀ lam, InstAt (F := F) gen n lam) → Prop)
+    (hT : T.ReductionsBounded c Piu Inst)
+    (hzkIu : (zkIuGame Z gen n).secureAgainst (EffIu T.timeIu))
+    (hzkP : (zkPGame Z gen n).secureAgainst (EffP T.timeP))
+    (hksndIs : (ksndIsGame Z gen).secureAgainst (EffIs T.timeIs))
+    (B : ∀ lam, AdvAt Z gen lam) (hB : SecurityGame.EfficientFor T.cost PolyBoundedCost B)
     (hBud : ∀ inst : ∀ lam, InstAt (F := F) gen n lam, Inst inst →
-      ∀ lam, (AnonAt.mk (inst lam) (B lam)).ReachBudgeted (cost B lam))
+      ∀ lam, (AnonAt.mk (inst lam) (B lam)).ReachBudgeted (T.cost B lam))
     (inst : ∀ lam, InstAt (F := F) gen n lam) (hInst : Inst inst) :
     negligible ((anonGame Z gen n).advantage fun lam => ⟨inst lam, B lam⟩) :=
-  μCMZ_anonymity_secureAgainst hgen Z hn hsep kp kv hkp_prove hkv_verify tProveP tVerifyIs
-    tSimIu tProveIs tPred tRegion hkp hkv hProveP hVerifyIs hSimIu hProveIs hPred hRegion cost
-    timeIu timeP timeIs Inst htIu htP htIs hzkIu hzkP hksndIs _ ⟨⟨hB, hBud inst hInst⟩, hInst⟩
+  μCMZ_anonymity_secureAgainst hgen Z hn hsep hc hhash T Inst hT hzkIu hzkP hksndIs _
+    ⟨⟨hB, hBud inst hInst⟩, hInst⟩
 
 end KVAC.Schemes.MicroCMZ

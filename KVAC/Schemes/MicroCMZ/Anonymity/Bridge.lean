@@ -173,43 +173,24 @@ theorem μCMZ_anonymous_slice_of_negligible
     {Piu Pis Pp : ℕ → Region HS}
     (hsep : ∀ lam (H : G), H ≠ 0 → μCMZProofSystems.SeparatedAt
       ⟨πiu, πis, πp, simIu, simP, extIs⟩ (n lam) H (Piu lam) (Pis lam) (Pp lam))
-    (kp kv : ℕ → ℕ)
-    (hkp_prove : ∀ lam H x w, IsQueryBoundP ((πp (n lam)).prove H x w) isHash (kp lam))
-    (hkv_verify : ∀ lam H x π, IsQueryBoundP (πis.verify H x π) isHash (kv lam))
-    (tProveP tVerifyIs tSimIu tProveIs tPred tRegion : ℕ → ℕ)
-    (hkp : PolyBounded kp) (hkv : PolyBounded kv)
-    (hProveP : PolyBounded tProveP) (hVerifyIs : PolyBounded tVerifyIs)
-    (hSimIu : PolyBounded tSimIu) (hProveIs : PolyBounded tProveIs) (hPred : PolyBounded tPred)
-    (hRegion : PolyBounded tRegion)
-    (cost : (∀ lam, AdvAt (F := fun _ => F)
-      (fun _ => ⟨πiu, πis, πp, simIu, simP, extIs⟩) (fun _ => gen) lam) → ℕ → AnonCost)
-    (timeIu : (∀ lam, IuAt (F := fun _ => F)
-      (fun _ => ⟨πiu, πis, πp, simIu, simP, extIs⟩) (fun _ => gen) n lam) → ℕ → ℕ)
-    (timeP : (∀ lam, PAt (F := fun _ => F)
-      (fun _ => ⟨πiu, πis, πp, simIu, simP, extIs⟩) (fun _ => gen) n lam) → ℕ → ℕ)
-    (timeIs : (∀ lam, IsAt (F := fun _ => F)
-      (fun _ => ⟨πiu, πis, πp, simIu, simP, extIs⟩) (fun _ => gen) lam) → ℕ → ℕ)
-    (htIu : ∀ A : ∀ lam, AnonAt _ _ n lam, EffAnon cost A → ∀ lam,
-      timeIu (anonIuRedFam A) lam ≤
-        anonIuRedTime n tVerifyIs tProveP tPred lam (cost (fun l => (A l).adv) lam))
-    (htP : ∀ A : ∀ lam, AnonAt _ _ n lam, EffAnon cost A → ∀ lam,
-      timeP (anonPRedFam Piu A) lam ≤
-        anonPRedTime n kv tVerifyIs tSimIu tPred tRegion lam (cost (fun l => (A l).adv) lam))
-    (htIs : ∀ A : ∀ lam, AnonAt _ _ n lam, EffAnon cost A → ∀ lam,
-      timeIs (anonIsRedFam Piu A) lam ≤
-        anonIsRedTime n tSimIu tProveIs tRegion lam (cost (fun l => (A l).adv) lam))
-    (hzkIu : (zkIuGame _ _ n).secureAgainst (EffIu timeIu))
-    (hzkP : (zkPGame _ _ n).secureAgainst (EffP timeP))
-    (hksndIs : (ksndIsGame _ _).secureAgainst (EffIs timeIs))
+    {c : μCMZPrimitiveCosts} (hc : c.PolyBounded)
+    (hhash : c.BoundsHashQueries (F := fun _ => F)
+      (fun _ => ⟨πiu, πis, πp, simIu, simP, extIs⟩) n)
+    (T : μCMZSuppliedTimes (F := fun _ => F)
+      (fun _ => ⟨πiu, πis, πp, simIu, simP, extIs⟩) (fun _ => gen) n)
+    (hT : T.ReductionsBounded c Piu fun _ => True)
+    (hzkIu : (zkIuGame _ _ n).secureAgainst (EffIu T.timeIu))
+    (hzkP : (zkPGame _ _ n).secureAgainst (EffP T.timeP))
+    (hksndIs : (ksndIsGame _ _).secureAgainst (EffIs T.timeIs))
     (isPPT : (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp)) →
       AnonDistinguisher HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer.StA → Prop)
     (hcov : ∀ issuer D, isPPT issuer D →
-      SecurityGame.EfficientFor cost PolyBoundedCost
+      SecurityGame.EfficientFor T.cost PolyBoundedCost
           (diagAdv ⟨πiu, πis, πp, simIu, simP, extIs⟩ gen issuer D) ∧
         ∀ (inst : ∀ lam, InstAt (F := fun _ => F) (fun _ => gen) n lam) lam,
           (AnonAt.mk (inst lam)
             (diagAdv ⟨πiu, πis, πp, simIu, simP, extIs⟩ gen issuer D lam)).ReachBudgeted
-            (cost (diagAdv ⟨πiu, πis, πp, simIu, simP, extIs⟩ gen issuer D) lam)) :
+            (T.cost (diagAdv ⟨πiu, πis, πp, simIu, simP, extIs⟩ gen issuer D) lam)) :
     ∀ (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
       (D : AnonDistinguisher HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer.StA),
       isPPT issuer D →
@@ -218,16 +199,13 @@ theorem μCMZ_anonymous_slice_of_negligible
         negligible fun secParam =>
           (inst secParam).adv issuer D (μCMZAnonSimulator HS gen πiu πis πp simIu simP extIs) :=
   μCMZ_anonymous_slice HS gen πiu πis πp n simIu simP extIs
-    (fun B => SecurityGame.EfficientFor cost PolyBoundedCost B ∧
+    (fun B => SecurityGame.EfficientFor T.cost PolyBoundedCost B ∧
       ∀ (inst : ∀ lam, InstAt (F := fun _ => F) (fun _ => gen) n lam) lam,
-        (AnonAt.mk (inst lam) (B lam)).ReachBudgeted (cost B lam))
+        (AnonAt.mk (inst lam) (B lam)).ReachBudgeted (T.cost B lam))
     (fun B hB inst => μCMZ_anonymity_negligible (F := fun _ => F)
       (gen := fun _ => gen) (fun _ => hgen) (fun _ => ⟨πiu, πis, πp, simIu, simP, extIs⟩)
-      hn hsep kp kv
-      hkp_prove hkv_verify tProveP tVerifyIs tSimIu tProveIs tPred tRegion hkp hkv hProveP
-      hVerifyIs hSimIu hProveIs hPred hRegion cost timeIu timeP timeIs (fun _ => True)
-      (fun A hA _ => htIu A hA) (fun A hA _ => htP A hA) (fun A hA _ => htIs A hA) hzkIu hzkP
-      hksndIs B hB.1 (fun inst _ => hB.2 inst) inst trivial)
+      hn hsep hc hhash T (fun _ => True) hT hzkIu hzkP hksndIs B hB.1 (fun inst _ => hB.2 inst)
+      inst trivial)
     isPPT hcov
 
 /-- **`AnonymousPoly` for μCMZ from its slices.** Suppose that for every polynomially bounded

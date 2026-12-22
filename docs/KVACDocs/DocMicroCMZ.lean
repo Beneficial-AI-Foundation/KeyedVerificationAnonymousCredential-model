@@ -1660,6 +1660,22 @@ proof (one predicate evaluation, `n + 2` draws and `6n + 6` group operations).
 Nothing checks the table against the code.
 :::
 
+:::definition "mucmz_anonymity_supplied_costs" (lean := "KVAC.Schemes.MicroCMZ.μCMZPrimitiveCosts, KVAC.Schemes.MicroCMZ.μCMZPrimitiveCosts.PolyBounded, KVAC.Schemes.MicroCMZ.μCMZPrimitiveCosts.BoundsHashQueries, KVAC.Schemes.MicroCMZ.μCMZSuppliedTimes, KVAC.Schemes.MicroCMZ.μCMZSuppliedTimes.ReductionsBounded") (parent := "cmz_anonymity") (tags := "milestone")
+The supplied numbers of the statements over the security parameter, in two
+records. The first holds the costs of the algorithms that the reductions run: the
+hash budgets of one run of `πp.prove` and of `πis.verify`, and the six running
+times that the tables of {uses "mucmz_anonymity_running_times"}[] take. Two
+conditions are stated on it: every component is polynomially bounded in the sense
+of {uses "kvac_extractability"}[], and the two algorithms keep the hash budgets at
+every crs and every input. The second record holds the cost of the anonymity
+adversary families and the running times of the adversary families of the three
+proof systems of {uses "mucmz_anonymity_families"}[]. The condition on it is that
+the running time of each reduction is at most its table, at the families that are
+efficient in the sense of {uses "mucmz_anonymity_efficiency"}[] and whose instances
+are in a class of families of instances. Nothing checks a running time against
+the code.
+:::
+
 :::theorem "mucmz_anonymity_cost_classes" (lean := "KVAC.Schemes.MicroCMZ.AnonCost.le_def, KVAC.Schemes.MicroCMZ.PolyBoundedCost.mono, KVAC.Schemes.MicroCMZ.anonIuRedTime_mono, KVAC.Schemes.MicroCMZ.anonPRedTime_mono, KVAC.Schemes.MicroCMZ.anonIsRedTime_mono, KVAC.Schemes.MicroCMZ.anonIuRedTime_costClassMap, KVAC.Schemes.MicroCMZ.anonPRedTime_costClassMap, KVAC.Schemes.MicroCMZ.anonIsRedTime_costClassMap, KVAC.Schemes.MicroCMZ.anonIuRedWithCost, KVAC.Schemes.MicroCMZ.anonPRedWithCost, KVAC.Schemes.MicroCMZ.anonIsRedWithCost") (parent := "cmz_anonymity") (tags := "milestone")
 The transforms of {uses "mucmz_anonymity_running_times"}[] keep polynomial bounds.
 Suppose that `n` and every supplied number that a transform reads are polynomially
@@ -1673,7 +1689,7 @@ reduction with cost over the efficient adversary families, of polynomially bound
 cost and keeping their budgets, whose instances are in a supplied class of
 families of instances. Its cost bound, that
 the supplied running time of the reduction is at most the transform of the
-supplied cost, is a hypothesis.
+supplied cost, is a hypothesis of {uses "mucmz_anonymity_supplied_costs"}[].
 :::
 
 :::proof "mucmz_anonymity_cost_classes"
@@ -1732,8 +1748,8 @@ for a concrete proof system. The other hypotheses are `gen ≠ 0` and the hypoth
 on the regions of {bpref "mucmz_anonymity"}[] at every security parameter
 and every nonzero crs; hash budgets of `πp.prove` and `πis.verify` at every crs;
 polynomial bounds on `n`, on those budgets and on every running time that a
-transform of {uses "mucmz_anonymity_running_times"}[] reads; and, for each
-reduction, that its supplied running time is at most its transform at the
+transform of {uses "mucmz_anonymity_running_times"}[] reads
+({uses "mucmz_anonymity_supplied_costs"}[]); and, for each reduction, that its supplied running time is at most its transform at the
 efficient families whose instances are in the class. The query budgets of the
 reductions and the polynomial bounds on their supplied running times are derived.
 The costs and running times are supplied numbers, and nothing relates the
