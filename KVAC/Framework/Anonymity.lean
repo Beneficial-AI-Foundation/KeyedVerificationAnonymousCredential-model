@@ -337,9 +337,9 @@ so the games start from the table those algorithms built.
 The structure exists because `AnonAdv` is pointwise while the definition asks
 for negligibility in `λ`. `Anonymous` quantifies over families of instances,
 one admissible choice at each `λ`, and asks the resulting function of `λ` to be
-negligible. The games and the theorems that bound `AnonAdv` take the same data
-as loose arguments with support hypotheses, in the style of `newUsr_mac_isSome`,
-and do not use this structure. -/
+negligible. The games take the same data as loose arguments, and the theorems that
+bound `AnonAdv` take it as loose arguments or as a record of the scheme, with support
+hypotheses. They do not use this structure. -/
 structure AnonInstance (HS : HashSpec) (kvac : KVACSyntax (OracleComp (ZKRO HS)))
     (secParam n : Nat) where
   /-- The common reference string `crs`. -/

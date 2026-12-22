@@ -61,8 +61,8 @@ extractor.
 the oracle table. `toKSND` makes it a `KSNDExtractor`, so the printed
 `Adv^ksnd` applies to it.
 
-**What the theorem asks of the extractor.** The extractor `extIs` is an
-argument of the theorem. `μCMZAnonSimulator` runs this `extIs`, and the
+**What the theorem asks of the extractor.** The extractor `extIs` is a
+field of `μCMZProofSystems`, the record of proof systems that the theorem takes. `μCMZAnonSimulator` runs this `extIs`, and the
 knowledge-soundness term of the bound is `Adv^ksnd` of this `extIs`. §3.3 asks
 that "there exists an extractor". That some extractor of `ZKP_cmz.is` has a
 negligible advantage says nothing about `extIs`: the extractor that returns
@@ -150,9 +150,10 @@ the theorem, with the same prover and the same simulator (`zkAdv_riuNIZKP_eq`
 and `zkAdv_rpNIZKP_eq` in `Anonymity/RelationInclusion`).
 
 **Formalized.** `μCMZ_anonymity` states what the printed proof proves. It adds
-the part of the condition that the proof uses as explicit arguments, which a user
-of the theorem must supply for this argument. The
-arguments are the Remark's
+the part of the condition that the proof uses as the hypothesis `hsep`, the record
+`μCMZProofSystems.SeparatedAt` over three regions, which a user of the theorem must
+supply for this argument. The fields of the record, called the arguments below, are
+the Remark's
 "different setup strings (or random oracles)" within one oracle, the mechanism
 the Remark names and not its requirement that simulated proofs "cannot be
 turned into proofs" of the other relation, which has no formal counterpart.
@@ -171,15 +172,15 @@ only crs that the setup `pure H` of the views returns:
 
 - `Piu`, `Pis` and `Pp`, three regions of the hash domain, one per proof
   system.
-- `hiuSim`, the simulator of `ZKP_cmz.iu` is confined to `Piu`
+- `iu_sim`, the simulator of `ZKP_cmz.iu` is confined to `Piu`
   (`Region.Confined`): its run from a table equals its run from the restriction
   of the table to `Piu`, with the entries outside `Piu` merged back.
-- `hisVerify`, the verifier of `ZKP_cmz.is` is confined to `Pis`, and `hext`,
+- `is_verify`, the verifier of `ZKP_cmz.is` is confined to `Pis`, and `is_ext`,
   the extractor of `ZKP_cmz.is` is the same computation on a table as on its
   restriction to `Pis`.
-- `hpProve` and `hpSim`, the prover and the simulator of `ZKP_cmz.p` are
+- `p_prove` and `p_sim`, the prover and the simulator of `ZKP_cmz.p` are
   confined to `Pp`.
-- `hiu_is` and `hiu_p`, the region of `ZKP_cmz.iu` is disjoint from the two
+- `iu_is` and `iu_p`, the region of `ZKP_cmz.iu` is disjoint from the two
   others.
 
 These are the part of hypothesis 3 of the corrected statement of Theorem 5.8
@@ -192,9 +193,9 @@ constrains the result and the final table, so an algorithm may read outside
 its region and discard the answer. `μCMZ_anonymity_of_regionsAt` proves the
 same bound under this weaker condition.
 
-**What the proof uses.** Hybrid H2 uses `hiuSim`, `hpProve`, `hpSim` and
-`hiu_p`, through `zkSimAdv_eq_zkAdv_of_confined`. Hybrid H3 uses `hiuSim`,
-`hisVerify`, `hext` and `hiu_is`, through `ksndSimAdv_le_ksndAdv_of_confined`.
+**What the proof uses.** Hybrid H2 uses `iu_sim`, `p_prove`, `p_sim` and
+`iu_p`, through `zkSimAdv_eq_zkAdv_of_confined`. Hybrid H3 uses `iu_sim`,
+`is_verify`, `is_ext` and `iu_is`, through `ksndSimAdv_le_ksndAdv_of_confined`.
 The statement asks nothing more than these: nothing of the prover or the
 verifier of `ZKP_cmz.iu`, of the prover of `ZKP_cmz.is` or of the verifier of
 `ZKP_cmz.p`, and nothing of `Pis` against `Pp`, all of which hypothesis 3 asks,
@@ -222,7 +223,7 @@ asked of the algorithms run at that `H` only. The games of the bound run them
 nowhere else: setup returns `H`, and the lemmas of `Core/NIZKP/Composition` ask
 confinement at the crs in the support of setup only. A proof system whose prover
 writes outside its region at the crs `0` only, or at one `H'` only, meets
-`hpProve` at every other `H`. The proof-system crs of the views is empty, and
+`p_prove` at every other `H`. The proof-system crs of the views is empty, and
 `H` serves as both crs; hypothesis 1 of the corrected statement allows a
 proof-system crs that setup samples after `H`, which the views do not cover. The
 regions depend only on the security parameter. Allowing them to depend
@@ -244,8 +245,8 @@ vector sizes.
 **The lemma.** `ksndSimAdv_le_ksndAdv_of_confined` is the Remark's assertion
 for one extraction. Its hypotheses are the part of the condition that hybrid H3
 uses, at the crs that setup returns: the simulator of `ZKP_cmz.iu` confined to
-`Piu` (`hiuSim`), the verifier of `ZKP_cmz.is` and its extractor confined to
-`Pis` (`hisVerify`, `hext`), and `Piu` disjoint from `Pis` (`hiu_is`). Its
+`Piu` (`iu_sim`), the verifier of `ZKP_cmz.is` and its extractor confined to
+`Pis` (`is_verify`, `is_ext`), and `Piu` disjoint from `Pis` (`iu_is`). Its
 companion `ksndSimAdv_le_ksndAdv_of_domainSeparated` asks the same at every crs,
 through the record `DomainSeparated`. The instance fact for the Fiat–Shamir
 Σ-protocols belongs to issue #3.
@@ -464,7 +465,7 @@ when it produces `π_is` in hybrid H3, where the lemma
 
 /-- The simulator of `ZKP_cmz.iu` as the simulation oracle with respect to
 `ZKP_cmz.is`, the oracle the issuer holds when it produces `π_is` in hybrid H3.
-The simulator is the §3.3 object of `riuNIZKP` at the crs `H`, the one `hiuSim`
+The simulator is the §3.3 object of `riuNIZKP` at the crs `H`, the one `iu_sim`
 confines at the crs `H` in the theorem. -/
 def riuSimulationOracle (n : ℕ) (H : G)
     (simIu : ZKSimulator HS (riuNIZKP HS gen H (πiu n))) :

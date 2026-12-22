@@ -55,8 +55,8 @@ variable (πiu : ∀ n, RiuProofSystem HS G F n) (πis : RisProofSystem HS G F)
 `ZKP_cmz.p`, the oracle that `anonPRedSim`, the adversary of hybrid H2 (O24
 §5.4, p. 41), queries inside the zero-knowledge game of `ZKP_cmz.p`. A query is a statement
 `(C', X, φ)` of `R_cmz.iu` and its answer a simulated `π_iu`. The simulator is
-the §3.3 object of `riuNIZKP` at the crs `H`, the one `hiuSim` confines at the
-crs `H` in `μCMZ_anonymity`. -/
+the §3.3 object of `riuNIZKP` at the crs `H`, the one that the field `iu_sim` of
+`μCMZProofSystems.SeparatedAt` confines at the crs `H` in `μCMZ_anonymity`. -/
 def riuSimulationOracleP (n : ℕ) (H : G)
     (simIu : ZKSimulator HS (riuNIZKP HS gen H (πiu n))) :
     SimulationOracle HS (rpNIZKP HS gen H (πp n)) where

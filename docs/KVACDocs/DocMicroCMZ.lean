@@ -1434,9 +1434,29 @@ sample of the target type given to it. So the draw of `s` can be replaced by
 the draw of `C'`, which gives the simulated world.
 :::
 
+:::definition "mucmz_anonymity_statement_data" (lean := "KVAC.Schemes.MicroCMZ.μCMZProofSystems, KVAC.Schemes.MicroCMZ.μCMZInstance, KVAC.Schemes.MicroCMZ.μCMZProofSystems.SeparatedAt, KVAC.Schemes.MicroCMZ.μCMZProofSystems.credential, KVAC.Schemes.MicroCMZ.μCMZProofSystems.anonAdv, KVAC.Schemes.MicroCMZ.riuZKAdv, KVAC.Schemes.MicroCMZ.rpZKAdv, KVAC.Schemes.MicroCMZ.risKSNDAdv") (parent := "cmz_anonymity") (tags := "milestone")
+The data, the hypotheses and the advantages of Theorem 5.8 (§5.4, p. 40). The data
+are the three proof systems of {uses "mucmz_proof_systems_fixed_crs"}[], the
+simulators of `ZKP_cmz.iu` and `ZKP_cmz.p`, and the extractor of `ZKP_cmz.is`. An
+instance is a crs `H ≠ 0`, keys in the support of key generation, an attribute
+vector and a predicate holding of it.
+The separation condition is the part of the condition of Remark 5.9 that the proof
+uses, at the crs `H`, for three regions `Piu`, `Pis` and `Pp` of the hash domain, with
+the region predicates of {uses "ksnd_simulation_oracle"}[]. It confines the simulator
+of `ZKP_cmz.iu` to `Piu`, the verifier and the extractor of `ZKP_cmz.is` to `Pis`, and
+the prover and the simulator of `ZKP_cmz.p` to `Pp`, and it asks that `Piu` be disjoint
+from `Pis` and from `Pp`.
+The advantages are the anonymity advantage {uses "kvac_anonymity"}[] of μCMZ at an
+instance with respect to {uses "mucmz_anonymity_simulator"}[], the zero-knowledge
+advantages of `ZKP_cmz.iu` and `ZKP_cmz.p` ({uses "zk_game"}[]), and the
+knowledge-soundness advantage of `ZKP_cmz.is` ({uses "extraction_game"}[]), the last
+three at the crs `H`.
+:::
+
 :::theorem "mucmz_anonymity" (lean := "KVAC.Schemes.MicroCMZ.μCMZ_anonymity") (parent := "cmz_anonymity") (tags := "paper, O24 Thm 5.8")
 *O24 Theorem 5.8.* The bound of the theorem (§5.4, p. 40) at one instance, under
-hypotheses. Fix a generator `gen ≠ 0`, a crs `H ≠ 0`, keys in the support of key
+hypotheses, both of {uses "mucmz_anonymity_statement_data"}[]. Fix a generator
+`gen ≠ 0`, a crs `H ≠ 0`, keys in the support of key
 generation, an attribute vector and a predicate holding of it.
 The anonymity advantage {uses "kvac_anonymity"}[] of μCMZ
 ({uses "mucmz_construction"}[]) from the empty random-oracle table with respect

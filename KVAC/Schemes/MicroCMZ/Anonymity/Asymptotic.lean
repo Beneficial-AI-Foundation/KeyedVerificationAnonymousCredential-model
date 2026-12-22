@@ -120,13 +120,11 @@ theorem μCMZ_anonymity_negligible_of_reductions
     negligible ((anonGame HS gen n πiu πis πp simIu simP extIs).advantage A) := by
   refine negligible_of_le (fun lam => ?_) (negligible_add (negligible_add hIu hP) hIs)
   -- the inequality at `lam` is `μCMZ_anonymity`
-  have h := μCMZ_anonymity (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam) (simIu lam)
-    (simP lam) (extIs lam) (hgen lam) (secParam := lam) (A lam).inst.H (A lam).inst.hH
-    (A lam).inst.sk (A lam).inst.pp (A lam).inst.hkeys (A lam).inst.m (A lam).inst.φ
-    (A lam).inst.hφ (A lam).adv.issuer (A lam).adv.D (Piu lam) (Pis lam) (Pp lam)
-    (hiuSim lam _ (A lam).inst.hH) (hisVerify lam _ (A lam).inst.hH)
-    (hext lam _ (A lam).inst.hH) (hpProve lam _ (A lam).inst.hH) (hpSim lam _ (A lam).inst.hH)
-    (hiu_is lam) (hiu_p lam)
+  let I := (A lam).inst
+  have h := μCMZ_anonymity ⟨πiu lam, πis lam, πp lam, simIu lam, simP lam, extIs lam⟩ (hgen lam)
+    (secParam := lam) ⟨I.H, I.hH, I.sk, I.pp, I.hkeys, I.m, I.φ, I.hφ⟩ (A lam).adv.issuer
+    (A lam).adv.D ⟨hiu_is lam, hiu_p lam, hiuSim lam _ I.hH, hisVerify lam _ I.hH,
+      hext lam _ I.hH, hpProve lam _ I.hH, hpSim lam _ I.hH⟩
   exact (ENNReal.ofReal_le_ofReal h).trans
     (ENNReal.ofReal_add_le.trans (add_le_add ENNReal.ofReal_add_le ENNReal.ofReal_toReal_le))
 
