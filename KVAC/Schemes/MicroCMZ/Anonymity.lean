@@ -153,23 +153,24 @@ and `zkAdv_rpNIZKP_eq` in `Anonymity/RelationInclusion`).
 **Formalized.** `μCMZ_anonymity` states what the printed proof proves. It adds
 the part of the condition that the proof uses as the hypothesis `hsep`, the record
 `μCMZProofSystems.SeparatedAt` over three regions, which a user of the theorem must
-supply for this argument. The fields of the record, called the arguments below, are
+supply for this argument. The fields of the record, listed below, are
 the Remark's
 "different setup strings (or random oracles)" within one oracle, the mechanism
 the Remark names and not its requirement that simulated proofs "cannot be
 turned into proofs" of the other relation, which has no formal counterpart.
 For the intended instantiation, the Fiat–Shamir Schnorr proofs, no call site
 discharges them until the compiled Σ-protocols of issue #3 exist, so Theorem
-5.3 and Theorem 1 carry them as well. The arguments can be met by other proof
+5.3 and Theorem 1 carry them as well. The fields can be met by other proof
 systems: a prover, verifier, simulator or extractor that reads and writes no
 entry of the table, one that returns a constant for instance, is confined to
 every region (`Region.confined_pure`, `TraceExtractor.choose_confinedTo`), the
 empty one included, and the empty region is disjoint from every region. Such a
-system is not the one of the paper, and meeting the arguments says nothing
+system is not the one of the paper, and meeting the fields says nothing
 about the three security premises.
 
-Each argument is asked at the credential crs `H` of the statement, the
-only crs that the setup `pure H` of the views returns:
+Each field is asked at the credential crs `H` of the statement, the
+only crs that the setup `pure H` of the views returns. The regions and the
+fields are:
 
 - `Piu`, `Pis` and `Pp`, three regions of the hash domain, one per proof
   system.
@@ -216,10 +217,10 @@ presentation, so `Pis` and `Pp` may be one region disjoint from
 `Piu`. The setup of each view makes no oracle query, so nothing is asked of it,
 as convention 4 of the corrected statement says. The Remark's remedy of an
 oracle for each proof type, three confined systems on pairwise disjoint regions,
-implies the arguments.
+implies the fields.
 
 **At the credential crs.** The statements over the security parameter ask the
-arguments at every nonzero crs `H`, the crs of an instance, and each argument is
+fields at every nonzero crs `H`, the crs of an instance, and each field is
 asked of the algorithms run at that `H` only. The games of the bound run them
 nowhere else: setup returns `H`, and the lemmas of `Core/NIZKP/Composition` ask
 confinement at the crs in the support of setup only. A proof system whose prover
