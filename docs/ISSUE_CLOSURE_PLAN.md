@@ -68,14 +68,14 @@ Christiano Braga owns the PR. Oana gave points 1 to 12 in the issue of 14 Novemb
 | --- | --- |
 | 1 | Move A3.4 and A3.5 from Christiano's list to the sentence on Oana's report in the Sources paragraph. Set their Origin cells to "#149, analysis of 22 September and actions of 24 September, PR 216". |
 | 2 | Add A3.3 to the sentence on Oana's report. |
-| 3 | In `docs/findings/kvac-findings-lessons-christiano.md`, table A3, rows 14 and 15, set Origin to "#149, Oana's analysis of 22 September. The actions comment of 24 September restates it." Mark both rows *shared*. |
+| 3 | Void. The repository no longer holds `kvac-findings-lessons-christiano.md`. The Origin cells of A3.4 and A3.5 read "#149, Oana's analysis of 22 September and the actions comment of 24 September, which restates it, PR 216". |
 | 4 | Credit Part B lesson 6 to lesson 2 of Oana's report. The sampling-domain sentence stays credited to lesson 9 of Jin's report. |
 | 5 | Credit Part B lesson 12 to lesson 3 of Oana's report. The last sentence stays credited to lesson 4 of Jin's report. |
 | 6 | Credit Part B lesson 9 to Semar's report. |
 | 7 | Restore three attributions in Part A6. Tom Shrimpton raised *Extractor and simulator exhibited existentially* (#43). The design of *Structured hash domains* is Jin's (#57). The obligation of *Conditioned η masks* is Oana's. |
 | 8 | Recompute the lesson numbers of the Sources paragraph from the credits Part B prints after points 4 to 6. |
 | 9 | Set the Source cell of A5.2 to "Candidate 18 of #217". Cite the design entry in the Origin cell as the record that A5.2 corrects. |
-| 10 | Jin confirms the recipient of erratum 7. A3.1, Part B lesson 14 and erratum 7 then name the same recipient. |
+| 10 | Settled on 22 December by Christiano, since Jin no longer contributes. The item went to Rolfe on 20 August. Erratum 7 now names Rolfe, as A3.1 and Part B lesson 14 do. Jin's report keeps its own wording. |
 | 11 | In Part B lesson 15, write that #235 opened on 13 October and decided the question on 23 October. |
 | 12 | In A3.4, add "once r is drawn from ℤ_p^× (errata 8)" after "the real U′ = rU is never 0". |
 | 13 | Restore in Part B lesson 6 the second half of Oana's lesson 2, the three code findings that the Lean model does not show. |
