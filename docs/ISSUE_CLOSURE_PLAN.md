@@ -1,12 +1,12 @@
 # Plan for closing the open issues
 
-On 18 December 2026, Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model had 39 open issues with `origin/main` at `83f3a00`. Each closure carries a comment that cites the Lean declaration, the merged PR or the findings row that delivers it.
+On 22 December 2026, Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model had 39 open issues with `origin/main` at `d22e664`. Each closure carries a comment that cites the Lean declaration, the merged PR or the findings row that delivers it.
 
-Since the original inventory, #108, #109, #217, #272 and #282 have closed and #293 has opened. Part A of `docs/findings/FINDINGS_AND_LESSONS.md` already records candidate 18 of #217 in A5.2. The two outstanding report entries for closed issues are listed after Phase 6.
+Since the original inventory at `83f3a00`, #108, #109, #217, #272 and #282 have closed and #293 has opened. PRs #285, #286, #288, #289 and #291 merged on 21 December. PRs #273, #275 and #276 closed unmerged on 22 December. Part A of `docs/findings/FINDINGS_AND_LESSONS.md` already records candidate 18 of #217 in A5.2. The two outstanding report entries for closed issues are listed after Phase 6.
 
 ## Phase 1. Stop new drift
 
-Add a pull request template with a required `Closes #N` or `Part of #N` line. A new required workflow checks that line. It has no path filter and runs on the `opened`, `edited` and `synchronize` events of a pull request. The existing Docs CI cannot host the check, since its `paths` filter skips some PRs. Of the last 40 merged PRs, 33 closed no issue.
+Add a pull request template with a required `Closes #N` or `Part of #N` line. A new required workflow checks that line. It has no path filter and runs on the `opened`, `edited` and `synchronize` events of a pull request. The existing Docs CI cannot host the check, since its `paths` filter skips some PRs. At `83f3a00`, 33 of the last 40 merged PRs closed no issue.
 
 ## Phase 2. Close now, with evidence
 
@@ -34,10 +34,7 @@ The paper's Lemma 5.4 statement stays as it is. Only the tracking changes.
 | #235 | #278 already carries `Closes`. |
 | #269 | #281 already carries `Closes`. |
 | #179 | #242 references it without `Closes`. Add the keyword. |
-| #240 | #275 and #276 reference it without `Closes`. #240 needs a stated done condition first. |
-| #293 | #291 states the region hypotheses of Theorem 5.8 per algorithm at the fixed credential crs `H`. Semar Augusto owns the remaining work on the three general predicates, `DomainSeparated.sim_confined`, `dsP` and `dsIs`. Keep #293 open until these use the single-crs formulation and #285, #286 and #289 still build. |
-
-Two wording comments on #291 are separate from issue closure. [Clarify the exactness requirement](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/pull/291#discussion_r4967209866) by distinguishing the three equations checked in H₃ from the two used in H₄ and none in H₅. [State the disjointness of `Piu` and `Pp`](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/pull/291#discussion_r4968191557) alongside confinement in the blueprint's H₂ explanation.
+| #293 | #291, merged, states the region hypotheses of Theorem 5.8 per algorithm at the fixed credential crs `H`. Semar Augusto owns the remaining work on the three general predicates, `DomainSeparated.sim_confined`, `dsP` and `dsIs`. Keep #293 open until these use the single-crs formulation. |
 
 ## Phase 5. Decisions that belong to the user
 
@@ -47,8 +44,9 @@ Two wording comments on #291 are separate from issue closure. [Clarify the exact
 | #43 | PR #54 implements the extractor decision and is merged. `Core/NIZKP/Basic.lean` still uses `SecurityModel`. Split that refactor into its own issue and close #43. |
 | #55, #103 | Last updated on 15 July and 29 September. `docs/PLAN.md`, `docs/TRACKS.md` and 31 README checkboxes still exist. Either do #103 now or close both as not planned. |
 | #148 | Deferred by the 12 October comment. Create a `deferred` label and apply it. |
+| #240 | No open PR carries it since #275 and #276 closed on 22 December. State a done condition, or close it as not planned. |
 | #17 | Wave 4, unchanged since 8 May. Keep it as future work under the same label, or close it as not planned. |
-| #274 | #292 contains the written proof of 14 December, its annexes and the 18 December note on correspondence with Lean. Keep `Part of #274` on the Lean work in #285, #286, #288, #289 and #291. After #288, #289 and #291 merge, close #274 when the author confirms the written proof is final. |
+| #274 | #292, open, contains the written proof of 14 December, its annexes and the 18 December note on correspondence with Lean. The author's comment of 18 December says the issue can close after #285, #286, #288, #289, #291 and #292 merge. All but #292 merged on 21 December. Close #274 when #292 merges. |
 | #283 | Open a dedicated PR titled **Correct findings report attribution, sources and lessons**. It applies the 15 corrections listed in the section *Corrections of #283* below. Link the PR number here and on #283 before closure. Use `Closes #283` in that PR. |
 
 ## Phase 6. Keep open with a done condition
@@ -61,7 +59,7 @@ Issues #60, #80, #101, #104, #180, #184, #205, #223, #224, #253 to #255 and #280
 
 ## Part A entries outstanding after closure
 
-Christiano Braga owns both additions to `docs/findings/FINDINGS_AND_LESSONS.md`. Cite the decisions in `docs/theorem58/decisions-annex.md` from #292, originally attached to #274.
+Christiano Braga owns both additions to `docs/findings/FINDINGS_AND_LESSONS.md`. Cite the decisions in `docs/theorem58/decisions-annex.md`, which #292 adds. Main at `d22e664` has neither entry.
 
 | Closed issue | Part A entry to add |
 | --- | --- |
