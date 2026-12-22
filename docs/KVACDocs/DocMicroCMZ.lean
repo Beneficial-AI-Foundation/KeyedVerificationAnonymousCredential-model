@@ -828,14 +828,14 @@ it is in the other.
 :::
 
 :::theorem "mucmz_mac_security" (lean := "KVAC.Schemes.MicroCMZ.microCMZ_ufcmvaHelp_le") (parent := "cmz_amac") (tags := "paper, O24 Thm 5.1")
-*O24 Theorem 5.1.* μCMZ is an `n`-attribute algebraic MAC
-({uses "algebraic_mac"}[]), UF-CMVA secure against algebraic adversaries in the
-game with `Help` of {uses "mucmz_ufcmva_help_game"}[]: the advantage of an
-algebraic adversary is at most the 3-DL advantage
-({uses "hardness_assumptions"}[]) of the reduction to `n = 1`
-({bpref "attribute_collapse_reduction"}[]) plus the gap discrete-log advantage
-of the collision reduction ({bpref "collision_gap_dl_reduction"}[]) plus `5/p`;
-this is the bound of Lemma 5.5. O24 prints `Adv^{3-dl} + Adv^{dl} + 3/p`.
+*O24 Theorem 5.1.* For μCMZ with `n` attributes, the advantage of an algebraic
+adversary in the UF-CMVA game with `Help` of {uses "mucmz_ufcmva_help_game"}[]
+is at most the 3-DL advantage ({uses "hardness_assumptions"}[]) of the reduction
+to `n = 1` ({bpref "attribute_collapse_reduction"}[]) plus the gap discrete-log
+advantage of the collision reduction ({bpref "collision_gap_dl_reduction"}[])
+plus `5/p`; this is the bound of Lemma 5.5. O24 prints
+`Adv^{3-dl} + Adv^{dl} + 3/p`. O24's conclusion that μCMZ is an algebraic MAC
+({uses "algebraic_mac"}[]) is not stated: it needs the asymptotic layer of issue #148.
 :::
 
 :::proof "mucmz_mac_security"
