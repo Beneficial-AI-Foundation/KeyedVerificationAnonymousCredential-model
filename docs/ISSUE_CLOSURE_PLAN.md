@@ -4,9 +4,9 @@ On 22 December 2026, Beneficial-AI-Foundation/KeyedVerificationAnonymousCredenti
 
 Since the original inventory at `83f3a00`, #108, #109, #217, #272 and #282 have closed and #293 has opened. PRs #285, #286, #288, #289 and #291 merged on 21 December. PRs #273, #275 and #276 closed unmerged on 22 December. Part A of `docs/findings/FINDINGS_AND_LESSONS.md` already records candidate 18 of #217 in A5.2. The two outstanding report entries for closed issues are listed after Phase 6.
 
-## Phase 1. Stop new drift
+## Phase 1. Require an issue link on every PR
 
-Add a pull request template with a required `Closes #N` or `Part of #N` line. A new required workflow checks that line. It has no path filter and runs on the `opened`, `edited` and `synchronize` events of a pull request. The existing Docs CI cannot host the check, since its `paths` filter skips some PRs. At `83f3a00`, 33 of the last 40 merged PRs closed no issue.
+Add a pull request template with a required `Closes #N` or `Part of #N` line. A new required workflow checks that line. It has no path filter and runs on the `opened`, `edited`, `reopened` and `synchronize` events of a pull request. Make it required only after it has run on every open PR. The existing Docs CI cannot host the check, since its `paths` filter skips some PRs. At `83f3a00`, 33 of the last 40 merged PRs closed no issue.
 
 ## Phase 2. Close now, with evidence
 
@@ -23,7 +23,7 @@ Issues #110 to #116 each ask for a file that does not exist on main. Two `sorry`
 | Lemma | Issue that tracks it |
 | --- | --- |
 | `AGM_UF_CMVAGame_evalDist_eq` (line 82) | #280 already states it as its task. Link #280 as a sub‑issue of #80, then close #116 as superseded by it. |
-| `redFull_szBit_le` (line 187) | None. Open one issue for the adaptive Schwartz–Zippel bound 3/p under #80, then close #110 to #115 as superseded by it. |
+| `redFull_szBit_le` (line 187) | None. Open one issue for the adaptive Schwartz–Zippel bound 3/p under #80, then close #110 to #115 as superseded by it. Issues #110 to #116 are sub‑issues of #8, as is #80. |
 
 The paper's Lemma 5.4 statement stays as it is. Only the tracking changes.
 
@@ -36,7 +36,7 @@ The paper's Lemma 5.4 statement stays as it is. Only the tracking changes.
 | #179 | #242 references it without `Closes`. Add the keyword. |
 | #293 | #291, merged, states the region hypotheses of Theorem 5.8 per algorithm at the fixed credential crs `H`. Semar Augusto owns the remaining work on the three general predicates, `DomainSeparated.sim_confined`, `dsP` and `dsIs`. Keep #293 open until these use the single-crs formulation. |
 
-## Phase 5. Decisions that belong to the user
+## Phase 5. Decisions for the maintainer
 
 | Issue | Proposed disposition |
 | --- | --- |
@@ -53,9 +53,9 @@ The paper's Lemma 5.4 statement stays as it is. Only the tracking changes.
 
 The umbrella issues #5, #8 and #11 stay open. Issue #8 closes when its sub‑issues close. Issue #5 waits on #104 (`disclosePred`, Definition 4.2) and on the lemma that Definition 4.5 implies CMZ14 unforgeability. No declaration under `KVAC/` names CMZ14.
 
-Issue #11 has no GitHub sub‑issues, so link #179 and #180 to it. Both ask for statements only. Issue #11 closes when a proof of Theorem 5.2 has no `sorry`. No declaration on main states Theorem 5.2.
+Issue #11 has no GitHub sub‑issues, so link #179 and #180 to it. Both ask for statements only. Open one issue for the proof of Theorem 5.2 under #11, to start after #179 and #180 close. Issue #11 closes when that proof has no `sorry`. No declaration on main states Theorem 5.2.
 
-Issues #60, #80, #101, #104, #180, #184, #205, #223, #224, #253 to #255 and #280 stay open. Assign owners to #101, #223, #224 and #280, which have none.
+Issues #60, #80, #101, #104, #180, #184, #205, #223, #224, #253 to #255 and #280 stay open. Each closes when the task its body describes is done. Issue #80 closes with its two sub‑issues of Phase 3. Assign owners to #101, #223, #224 and #280, which have none.
 
 ## Part A entries outstanding after closure
 
@@ -63,8 +63,8 @@ Christiano Braga owns both additions to `docs/findings/FINDINGS_AND_LESSONS.md`.
 
 | Closed issue | Part A entry to add |
 | --- | --- |
-| [#272](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/issues/272#issuecomment-7824261968) | Cite D1. The printed Theorem 5.8 permits R ⊇ R_cmz. A witness for a larger relation can fail Eq. 10. The corrected statement requires the exact issuer relation, which guarantees agreement on every statement that reaches extraction. |
-| [#282](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/issues/282#issuecomment-7823294663) | Cite D2. Record how `TraceExtractor.toKSND` turns the straight-line extractor into a `KSNDExtractor` that ignores the adversary argument. The anonymity simulator has access to the statement, proof and pre-verification oracle transcript but lacks the issuer's code and coins. |
+| [#272](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/issues/272#issuecomment-7824261968) | Cite D1. The printed Theorem 5.8 assumes a proof system for R ⊇ R_cmz (p. 40). Its extractor may then return a witness in R that fails Eq. 10, and the bound of H₃ no longer holds. The corrected statement takes R_cmz.iu, R_cmz.is and R_cmz.p exactly, as `μCMZ_anonymity` does. |
+| [#282](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/issues/282#issuecomment-7823294663) | Cite D2. The knowledge-soundness extractor of Theorem 5.8 is straight-line. It reads the crs, the statement, the proof and the query–answer pairs of its oracle region recorded before verification. It receives neither the code nor the coins of the adversary, which is narrower than §3.3 as printed. `KSNDExtractor` has this form, and `μCMZ_anonymity` takes it as `extIs`. |
 
 ## Corrections of #283
 
