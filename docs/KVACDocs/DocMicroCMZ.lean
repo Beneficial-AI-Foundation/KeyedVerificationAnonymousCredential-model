@@ -1587,7 +1587,9 @@ same output distribution.
 
 :::definition "mucmz_anonymity_families" (lean := "KVAC.Schemes.MicroCMZ.isHash, KVAC.Schemes.MicroCMZ.isOwn, KVAC.Schemes.MicroCMZ.isHashIn, KVAC.Schemes.MicroCMZ.AdvAt, KVAC.Schemes.MicroCMZ.InstAt, KVAC.Schemes.MicroCMZ.AnonAt, KVAC.Schemes.MicroCMZ.IuAt, KVAC.Schemes.MicroCMZ.PAt, KVAC.Schemes.MicroCMZ.IsAt, KVAC.Schemes.MicroCMZ.anonGame, KVAC.Schemes.MicroCMZ.zkIuGame, KVAC.Schemes.MicroCMZ.zkPGame, KVAC.Schemes.MicroCMZ.ksndIsGame, KVAC.Schemes.MicroCMZ.anonIuRedAt, KVAC.Schemes.MicroCMZ.anonPRedAt, KVAC.Schemes.MicroCMZ.anonIsRedAt, KVAC.Schemes.MicroCMZ.anonIuRedFam, KVAC.Schemes.MicroCMZ.anonPRedFam, KVAC.Schemes.MicroCMZ.anonIsRedFam") (parent := "cmz_anonymity") (tags := "milestone")
 Theorem 5.8 over the security parameter `lam` reads families with one member at
-each `lam`. An anonymity adversary at `lam` is the issuer adversary and the
+each `lam`. A family of proof systems has at each `lam` the three proof systems
+of μCMZ with their two simulators and the extractor, the record of
+{uses "mucmz_anonymity_statement_data"}[]. An anonymity adversary at `lam` is the issuer adversary and the
 distinguisher of {uses "kvac_anonymity"}[] with an instance: a crs `H ≠ 0`, keys
 in the support of key generation, an attribute vector and a predicate holding of
 it. An adversary of `ZKP_cmz.iu`, `ZKP_cmz.p` or `ZKP_cmz.is` at `lam` fixes a
@@ -1680,7 +1682,7 @@ supplied numbers it reads and of constants, so {uses "kvac_polybounded_closure"}
 bounds it. Each transform is monotone in the cost.
 :::
 
-:::theorem "mucmz_anonymity_of_reductions" (lean := "KVAC.Schemes.MicroCMZ.μCMZProofSystemsAt, KVAC.Schemes.MicroCMZ.μCMZ_anonymity_negligible_of_reductions") (parent := "cmz_anonymity") (tags := "milestone")
+:::theorem "mucmz_anonymity_of_reductions" (lean := "KVAC.Schemes.MicroCMZ.μCMZ_anonymity_negligible_of_reductions") (parent := "cmz_anonymity") (tags := "milestone")
 Theorem 5.8 over the security parameter without efficiency classes. Let `A` be
 any family of anonymity adversaries with their instances
 ({uses "mucmz_anonymity_families"}[]), one at each security parameter. Suppose

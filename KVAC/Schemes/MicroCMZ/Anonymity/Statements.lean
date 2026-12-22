@@ -35,6 +35,10 @@ set_option autoImplicit false
 
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [SampleableType F]
 variable {G : Type} [DecidableEq G] [SampleableGroup F G]
+variable {gen : G} (hgen : gen ≠ 0)
+
+-- every theorem of this file takes `hgen`
+include hgen
 
 /-! ## The hypothesis of the statement
 
@@ -45,18 +49,14 @@ the statement, and the condition of Remark 5.9 (`μCMZProofSystems.SeparatedAt`)
 issuer adversary `A` and the distinguisher `D` stay separate arguments, as in
 Definition 4.4. -/
 
-section Statement
-
-variable {HS : HashSpec}
-
 /-- The part of the condition of Remark 5.9 that the proof of Theorem 5.8 uses, at
 the credential crs `H` and for `n` attributes: each algorithm that hybrids H2 and
 H3 run beside another proof system is confined to the region of its own system,
 and `Piu` is disjoint from `Pis` and from `Pp`. Departure 4 of `Anonymity.lean`
 says why each field is needed and why nothing else is asked. The fields have the
 names that they have in `μCMZRegionsAt`, which asks more. -/
-structure μCMZProofSystems.SeparatedAt (Z : μCMZProofSystems HS G F) (n : ℕ) (H : G)
-    (Piu Pis Pp : Region HS) : Prop where
+structure μCMZProofSystems.SeparatedAt {HS : HashSpec}
+    (Z : μCMZProofSystems HS G F) (n : ℕ) (H : G) (Piu Pis Pp : Region HS) : Prop where
   /-- The regions of `ZKP_cmz.iu` and `ZKP_cmz.is` are disjoint. -/
   iu_is : Piu.Disjoint Pis
   /-- The regions of `ZKP_cmz.iu` and `ZKP_cmz.p` are disjoint. -/
@@ -122,7 +122,7 @@ verifier of `ZKP_cmz.p`, or of `Pis` against `Pp`. The three advantages are take
 at the crs `H` of the game, for `R_cmz.iu`, `R_cmz.p` and `R_cmz.is` exactly, and
 the knowledge-soundness advantage is that of the extractor `extIs` that the
 simulator runs (departures 5, 4 and 1). -/
-theorem μCMZ_anonymity (Z : μCMZProofSystems HS G F) {gen : G} (hgen : gen ≠ 0)
+theorem μCMZ_anonymity {HS : HashSpec} (Z : μCMZProofSystems HS G F)
     {secParam n : ℕ} (I : μCMZInstance F gen n) (issuer : AnonIssuer HS (Z.credential gen))
     (D : AnonDistinguisher HS (Z.credential gen) issuer.StA)
     {Piu Pis Pp : Region HS} (hsep : Z.SeparatedAt n I.H Piu Pis Pp) :
@@ -177,7 +177,8 @@ system, and the extractor of `ZKP_cmz.is`, are confined to its own region. The r
 `ZKP_cmz.is` has
 no simulator and `ZKP_cmz.iu` and `ZKP_cmz.p` have no extractor here: hypothesis 1 of the
 corrected statement names `Sim_iu`, `Sim_p` and `Ext_is` only. -/
-structure μCMZRegionsAt (Z : μCMZProofSystems HS G F) (n : ℕ) (H : G) (Piu Pis Pp : Region HS) :
+structure μCMZRegionsAt {HS : HashSpec}
+    (Z : μCMZProofSystems HS G F) (n : ℕ) (H : G) (Piu Pis Pp : Region HS) :
     Prop extends Z.SeparatedAt n H Piu Pis Pp where
   /-- The regions of `ZKP_cmz.is` and `ZKP_cmz.p` are disjoint. -/
   is_p : Pis.Disjoint Pp
@@ -199,7 +200,7 @@ At the credential crs `H`, `μCMZRegionsAt` retains pairwise disjointness and ex
 confinement through `Region.Confined`, a condition on the result and the final table.
 The bound follows from `μCMZ_anonymity`, which uses seven of the twelve fields of
 `μCMZRegionsAt` (five confinement fields and two disjointness fields). -/
-theorem μCMZ_anonymity_of_regionsAt (Z : μCMZProofSystems HS G F) {gen : G} (hgen : gen ≠ 0)
+theorem μCMZ_anonymity_of_regionsAt {HS : HashSpec} (Z : μCMZProofSystems HS G F)
     {secParam n : ℕ} (I : μCMZInstance F gen n) (issuer : AnonIssuer HS (Z.credential gen))
     (D : AnonDistinguisher HS (Z.credential gen) issuer.StA)
     {Piu Pis Pp : Region HS} (h3 : μCMZRegionsAt Z n I.H Piu Pis Pp) :
@@ -210,8 +211,6 @@ theorem μCMZ_anonymity_of_regionsAt (Z : μCMZProofSystems HS G F) {gen : G} (h
           issuer D).toZKIn Piu) (Z.simP n) secParam
       + (risKSNDAdv ((anonIsRedSim HS gen Z.iu Z.is Z.p Z.simIu I.H I.sk I.pp I.m I.φ
           issuer).toKSNDIn Piu) Z.extIs secParam).toReal :=
-  μCMZ_anonymity Z hgen I issuer D h3.toSeparatedAt
-
-end Statement
+  μCMZ_anonymity hgen Z I issuer D h3.toSeparatedAt
 
 end KVAC.Schemes.MicroCMZ
