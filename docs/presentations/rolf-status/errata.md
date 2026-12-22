@@ -109,7 +109,7 @@ obtained from the π<sub>is</sub>-less core by a simulation hybrid (a lifting
 lemma). The formalization states the core as `μCMZATCore`
 (`Schemes/MicroCMZ/ATVariant.lean`, PR #147) and defers the
 π<sub>is</sub>-carrying variant and the lifting lemma to Phase B of the
-Theorem 5.3 plan (issue #12). Reported to the author in August 2026.
+Theorem 5.3 plan (issue #12). Reported to Rolfe on 20 August 2026.
 
 ## 8. Figure 9 writes ℤ<sub>p</sub> where §5.1 and correctness need ℤ<sub>p</sub><sup>×</sup> (pp. 33–34)
 

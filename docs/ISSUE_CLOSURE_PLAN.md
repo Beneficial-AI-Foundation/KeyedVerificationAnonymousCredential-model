@@ -75,7 +75,7 @@ Christiano Braga owns the PR. Oana gave points 1 to 12 in the issue of 14 Novemb
 | 7 | Restore three attributions in Part A6. Tom Shrimpton raised *Extractor and simulator exhibited existentially* (#43). The design of *Structured hash domains* is Jin's (#57). The obligation of *Conditioned η masks* is Oana's. |
 | 8 | Recompute the lesson numbers of the Sources paragraph from the credits Part B prints after points 4 to 6. |
 | 9 | Set the Source cell of A5.2 to "Candidate 18 of #217". Cite the design entry in the Origin cell as the record that A5.2 corrects. |
-| 10 | Jin confirms the recipient of erratum 7. A3.1, Part B lesson 14 and erratum 7 then name the same recipient. |
+| 10 | Settled on 22 December by Christiano, since Jin no longer contributes. The item went to Rolfe on 20 August. Erratum 7 now names Rolfe, as A3.1 and Part B lesson 14 do. Jin's report keeps its own wording. |
 | 11 | In Part B lesson 15, write that #235 opened on 13 October and decided the question on 23 October. |
 | 12 | In A3.4, add "once r is drawn from ℤ_p^× (errata 8)" after "the real U′ = rU is never 0". |
 | 13 | Restore in Part B lesson 6 the second half of Oana's lesson 2, the three code findings that the Lean model does not show. |
