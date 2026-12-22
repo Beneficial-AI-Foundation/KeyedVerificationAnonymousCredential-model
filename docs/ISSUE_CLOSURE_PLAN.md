@@ -49,7 +49,7 @@ Two wording comments on #291 are separate from issue closure. [Clarify the exact
 | #148 | Deferred by the 12 October comment. Create a `deferred` label and apply it. |
 | #17 | Wave 4, unchanged since 8 May. Keep it as future work under the same label, or close it as not planned. |
 | #274 | #292 contains the written proof of 14 December, its annexes and the 18 December note on correspondence with Lean. Keep `Part of #274` on the Lean work in #285, #286, #288, #289 and #291. After #288, #289 and #291 merge, close #274 when the author confirms the written proof is final. |
-| #283 | Open a dedicated PR titled **Correct findings report attribution, sources and lessons**. Address the corrections in the 14 November issue and the 15 November follow-up, including items 13–15 on Parts B and D. Link the PR number here and on #283 before closure. Use `Closes #283` in that PR. |
+| #283 | Open a dedicated PR titled **Correct findings report attribution, sources and lessons**. It applies the 15 corrections listed in the section *Corrections of #283* below. Link the PR number here and on #283 before closure. Use `Closes #283` in that PR. |
 
 ## Phase 6. Keep open with a done condition
 
@@ -67,3 +67,25 @@ Christiano Braga owns both additions to `docs/findings/FINDINGS_AND_LESSONS.md`.
 | --- | --- |
 | [#272](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/issues/272#issuecomment-7824261968) | Cite D1. The printed Theorem 5.8 permits R ⊇ R_cmz. A witness for a larger relation can fail Eq. 10. The corrected statement requires the exact issuer relation, which guarantees agreement on every statement that reaches extraction. |
 | [#282](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/issues/282#issuecomment-7823294663) | Cite D2. Record how `TraceExtractor.toKSND` turns the straight-line extractor into a `KSNDExtractor` that ignores the adversary argument. The anonymity simulator has access to the statement, proof and pre-verification oracle transcript but lacks the issuer's code and coins. |
+
+## Corrections of #283
+
+Christiano Braga owns the PR. Oana gave points 1 to 12 in the issue of 14 November and points 13 to 15 in the comment of 15 November. Each point applies to `docs/findings/FINDINGS_AND_LESSONS.md`, except point 3.
+
+| Point | Correction |
+| --- | --- |
+| 1 | Move A3.4 and A3.5 from Christiano's list to the sentence on Oana's report in the Sources paragraph. Set their Origin cells to "#149, analysis of 22 September and actions of 24 September, PR 216". |
+| 2 | Add A3.3 to the sentence on Oana's report. |
+| 3 | In `docs/findings/kvac-findings-lessons-christiano.md`, table A3, rows 14 and 15, set Origin to "#149, Oana's analysis of 22 September. The actions comment of 24 September restates it." Mark both rows *shared*. |
+| 4 | Credit Part B lesson 6 to lesson 2 of Oana's report. The sampling-domain sentence stays credited to lesson 9 of Jin's report. |
+| 5 | Credit Part B lesson 12 to lesson 3 of Oana's report. The last sentence stays credited to lesson 4 of Jin's report. |
+| 6 | Credit Part B lesson 9 to Semar's report. |
+| 7 | Restore three attributions in Part A6. Tom Shrimpton raised *Extractor and simulator exhibited existentially* (#43). The design of *Structured hash domains* is Jin's (#57). The obligation of *Conditioned η masks* is Oana's. |
+| 8 | Recompute the lesson numbers of the Sources paragraph from the credits Part B prints after points 4 to 6. |
+| 9 | Set the Source cell of A5.2 to "Candidate 18 of #217". Cite the design entry in the Origin cell as the record that A5.2 corrects. |
+| 10 | Jin confirms the recipient of erratum 7. A3.1, Part B lesson 14 and erratum 7 then name the same recipient. |
+| 11 | In Part B lesson 15, write that #235 opened on 13 October and decided the question on 23 October. |
+| 12 | In A3.4, add "once r is drawn from ℤ_p^× (errata 8)" after "the real U′ = rU is never 0". |
+| 13 | Restore in Part B lesson 6 the second half of Oana's lesson 2, the three code findings that the Lean model does not show. |
+| 14 | Restore in Part B lesson 12 the second half of the heading of Oana's lesson 3 and its #240 example. |
+| 15 | Restore in Part D lesson 2 the first half of the heading of Oana's lesson 4, "Post only what you have verified yourself". |
