@@ -1,8 +1,8 @@
 # Plan for closing the open issues
 
-On 22 December 2026, Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model had 39 open issues with `origin/main` at `d22e664`. Each closure carries a comment that cites the Lean declaration, the merged PR or the findings row that delivers it.
+On 22 December 2026, Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model had 36 open issues with `origin/main` at `1e860ae`. Each closure carries a comment that cites the Lean declaration, the merged PR or the findings row that delivers it.
 
-Since the original inventory at `83f3a00`, #108, #109, #217, #272 and #282 have closed and #293 has opened. PRs #285, #286, #288, #289 and #291 merged on 21 December. PRs #242, #273, #275 and #276 closed unmerged on 22 December. Part A of `docs/findings/FINDINGS_AND_LESSONS.md` already records candidate 18 of #217 in A5.2. The two outstanding report entries for closed issues are listed after Phase 6.
+Since the original inventory at `83f3a00`, #108, #109, #217, #235, #269, #272, #274 and #282 have closed and #293 has opened. PRs #285, #286, #288, #289 and #291 merged on 21 December. PRs #277, #278, #281, #292 and #294 merged on 22 December. PRs #242, #273, #275 and #276 closed unmerged on 22 December. Part A of `docs/findings/FINDINGS_AND_LESSONS.md` already records candidate 18 of #217 in A5.2. The two outstanding report entries for closed issues are listed after Phase 6.
 
 ## Phase 1. Require an issue link on every PR
 
@@ -18,21 +18,21 @@ Add a pull request template with a required `Closes #N` or `Part of #N` line. A 
 
 ## Phase 3. Replace issues that no longer match the code
 
-Issues #110 to #116 each ask for a file that does not exist on main. Two `sorry`s remain for Lemma 5.4 in `SecurityN1.lean`.
+Issues #110 to #116 each ask for a file that does not exist on main. Two `sorry`s remain for Lemma 5.4 in `AGMReduction/SecurityN1.lean`.
 
 | Lemma | Issue that tracks it |
 | --- | --- |
-| `AGM_UF_CMVAGame_evalDist_eq` (line 82) | #280 already states it as its task. Link #280 as a sub‑issue of #80, then close #116 as superseded by it. |
-| `redFull_szBit_le` (line 187) | None. Open one issue for the adaptive Schwartz–Zippel bound 3/p under #80, then close #110 to #115 as superseded by it. Issues #110 to #116 are sub‑issues of #8, as is #80. |
+| `AGM_UF_CMVAGame_evalDist_eq` (line 84) | #280 already states it as its task. Link #280 as a sub‑issue of #80, then close #116 as superseded by it. |
+| `redFull_szBit_le` (line 190) | None. Open one issue for the adaptive Schwartz–Zippel bound 3/p under #80, then close #110 to #115 as superseded by it. Issues #110 to #116 are sub‑issues of #8, as is #80. |
 
 The paper's Lemma 5.4 statement stays as it is. Only the tracking changes.
 
-## Phase 4. Issues linked to open PRs
+## Phase 4. Issues that follow merged PRs
+
+No open PR carries an issue. PR #278 closed #235 and PR #281 closed #269.
 
 | Issue | PR |
 | --- | --- |
-| #235 | #278 already carries `Closes`. |
-| #269 | #281 already carries `Closes`. |
 | #293 | #291, merged, states the region hypotheses of Theorem 5.8 per algorithm at the fixed credential crs `H`. Semar Augusto owns the remaining work on the three general predicates, `DomainSeparated.sim_confined`, `dsP` and `dsIs`. Keep #293 open until these use the single-crs formulation. |
 
 ## Phase 5. Decisions for the maintainer
@@ -45,7 +45,6 @@ The paper's Lemma 5.4 statement stays as it is. Only the tracking changes.
 | #148 | Deferred by the 12 October comment. Create a `deferred` label and apply it. |
 | #240 | No open PR carries it since #275 and #276 closed on 22 December. State a done condition, or close it as not planned. |
 | #17 | Wave 4, unchanged since 8 May. Keep it as future work under the same label, or close it as not planned. |
-| #274 | #292, open, contains the written proof of 14 December, its annexes and the 18 December note on correspondence with Lean. The author's comment of 18 December says the issue can close after #285, #286, #288, #289, #291 and #292 merge. All but #292 merged on 21 December. Close #274 when #292 merges. |
 | #283 | Open a dedicated PR titled **Correct findings report attribution, sources and lessons**. It applies the 15 corrections listed in the section *Corrections of #283* below. Link the PR number here and on #283 before closure. Use `Closes #283` in that PR. |
 
 ## Phase 6. Keep open with a done condition
@@ -58,7 +57,7 @@ Issues #60, #80, #101, #104, #179, #180, #184, #205, #223, #224, #253 to #255 an
 
 ## Part A entries outstanding after closure
 
-Christiano Braga owns both additions to `docs/findings/FINDINGS_AND_LESSONS.md`. Cite the decisions in `docs/theorem58/decisions-annex.md`, which #292 adds. Main at `d22e664` has neither entry.
+Christiano Braga owns both additions to `docs/findings/FINDINGS_AND_LESSONS.md`. Cite the decisions in `docs/theorem58/decisions-annex.md`, which #292 added. Main at `1e860ae` has neither entry.
 
 | Closed issue | Part A entry to add |
 | --- | --- |
