@@ -2,32 +2,28 @@
 
 On 22 December 2026, Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model had 36 open issues with `origin/main` at `1e860ae`. Each closure carries a comment that cites the Lean declaration, the merged PR or the findings row that delivers it.
 
-Since the original inventory at `83f3a00`, #108, #109, #217, #235, #269, #272, #274 and #282 have closed and #293 has opened. PRs #285, #286, #288, #289 and #291 merged on 21 December. PRs #277, #278, #281, #292 and #294 merged on 22 December. PRs #242, #273, #275 and #276 closed unmerged on 22 December. Part A of `docs/findings/FINDINGS_AND_LESSONS.md` already records candidate 18 of #217 in A5.2. The two outstanding report entries for closed issues are listed after Phase 6.
+Since the original inventory at `83f3a00`, #108, #109, #217, #235, #269, #272, #274 and #282 have closed and #293 has opened. PRs #285, #286, #288, #289 and #291 merged on 21 December. PRs #277, #278, #281, #292 and #294 merged on 22 December. PRs #242, #273, #275 and #276 closed unmerged on 22 December. Part A of `docs/findings/FINDINGS_AND_LESSONS.md` already records candidate 18 of #217 in A5.2. The two outstanding report entries for closed issues are listed after Phase 5.
 
-## Phase 1. Require an issue link on every PR
-
-Add a pull request template with a required `Closes #N` or `Part of #N` line. A new required workflow checks that line. It has no path filter and runs on the `opened`, `edited`, `reopened` and `synchronize` events of a pull request. Make it required only after it has run on every open PR. The existing Docs CI cannot host the check, since its `paths` filter skips some PRs. At `83f3a00`, 33 of the last 40 merged PRs closed no issue.
-
-## Phase 2. Close now, with evidence
+## Phase 1. Close now, with evidence
 
 | Issue | Evidence for the closing comment |
 | --- | --- |
 | #6 | `Construction.lean`, `Credential.lean` and `CredentialCorrectness.lean` exist. `μCMZCredential_correctRO` has no `sorry`. The issue reopened only for #163, and #163 is closed. |
-| #182 | `Statements.lean` states Claims 5.12 to 5.14, `agm_omuf_le_n1` and `agm_omuf_le`. Its open sub‑issue #205, the lifting lemma, moves under #184 before the closure. |
-| #251 | Rows A1.4, A1.7 and A1.8 of Part A of `FINDINGS_AND_LESSONS.md` record it. Row A1.8 records the extraction step of Claim 5.12, row A1.4 that of Claim 5.13 and row A1.7 that of Claim 5.14. |
+| #182 | `Statements.lean` states Claims 5.12 to 5.14, `agm_omuf_le_n1` and `agm_omuf_le`. Its open sub‑issue #205, the lifting lemma, moves under #184 before the closure. No open issue tracks the proofs of `omufDLReductionU`, `omufDLReductionEta`, `omuf_claim_5_12`, `omuf_claim_5_13` and `agm_omuf_le`, which still use `sorry`. Open one issue for these proofs that cites #251, then close #182. |
+| #251 | Rows A1.4, A1.7 and A1.8 of Part A of `FINDINGS_AND_LESSONS.md` record it. Row A1.8 records the extraction step of Claim 5.12, row A1.4 that of Claim 5.13 and row A1.7 that of Claim 5.14. Close it after the proof issue of the #182 row opens. |
 
-## Phase 3. Replace issues that no longer match the code
+## Phase 2. Replace issues that no longer match the code
 
 Issues #110 to #116 each ask for a file that does not exist on main. Two `sorry`s remain for Lemma 5.4 in `AGMReduction/SecurityN1.lean`.
 
 | Lemma | Issue that tracks it |
 | --- | --- |
-| `AGM_UF_CMVAGame_evalDist_eq` (line 84) | #280 already states it as its task. Link #280 as a sub‑issue of #80, then close #116 as superseded by it. |
+| `AGM_UF_CMVAGame_evalDist_eq` (line 84) | #280 already states it as its task. #280 lists #108 as its dependency for the Verify and Help steps. #108 closed on 15 December, and `SignCoupling.lean` defers those couplings. Move the keygen task of #116 and the Verify and Help steps of #108 into #280. Link #280 as a sub‑issue of #80, then close #116 as superseded by it. |
 | `redFull_szBit_le` (line 190) | None. Open one issue for the adaptive Schwartz–Zippel bound 3/p under #80, then close #110 to #115 as superseded by it. Issues #110 to #116 are sub‑issues of #8, as is #80. |
 
 The paper's Lemma 5.4 statement stays as it is. Only the tracking changes.
 
-## Phase 4. Issues that follow merged PRs
+## Phase 3. Issues that follow merged PRs
 
 No open PR carries an issue. PR #278 closed #235 and PR #281 closed #269.
 
@@ -35,25 +31,25 @@ No open PR carries an issue. PR #278 closed #235 and PR #281 closed #269.
 | --- | --- |
 | #293 | #291, merged, states the region hypotheses of Theorem 5.8 per algorithm at the fixed credential crs `H`. Semar Augusto owns the remaining work on the three general predicates, `DomainSeparated.sim_confined`, `dsP` and `dsIs`. Keep #293 open until these use the single-crs formulation. |
 
-## Phase 5. Decisions for the maintainer
+## Phase 4. Decisions for the maintainer
 
 | Issue | Proposed disposition |
 | --- | --- |
 | #3 | No module on main defines Fiat–Shamir or straight‑line extraction (O24 §9). Keep the issue open with an owner, or close it as out of scope for the §5 results. |
 | #43 | PR #54 implements the extractor decision and is merged. `Core/NIZKP/Basic.lean` still uses `SecurityModel`. Split that refactor into its own issue and close #43. |
 | #55, #103 | Last updated on 15 July and 29 September. `docs/PLAN.md`, `docs/TRACKS.md` and 31 README checkboxes still exist. Either do #103 now or close both as not planned. |
-| #148 | Deferred by the 12 October comment. Create a `deferred` label and apply it. |
-| #240 | No open PR carries it since #275 and #276 closed on 22 December. State a done condition, or close it as not planned. |
+| #148 | Keep it open. #291 states Theorem 5.8 over a group family indexed by λ. State on the issue what remains, a shared group family and the per‑λ forms of Lemma 5.4 and Theorem 5.1. |
+| #240 | No open PR carries it since #275 and #276 closed on 22 December. Its done condition is that the findings report records the classification of the extractors and of the efficiency parameters. Entry A6.6 says that only the comments of the issue hold it. #281 closed the coin gap of the UF-CMVA forgers. |
 | #17 | Wave 4, unchanged since 8 May. Keep it as future work under the same label, or close it as not planned. |
 | #283 | Open a dedicated PR titled **Correct findings report attribution, sources and lessons**. It applies the 15 corrections listed in the section *Corrections of #283* below. Link the PR number here and on #283 before closure. Use `Closes #283` in that PR. |
 
-## Phase 6. Keep open with a done condition
+## Phase 5. Keep open with a done condition
 
-The umbrella issues #5, #8 and #11 stay open. Issue #8 closes when its sub‑issues close. Issue #5 waits on #104 (`disclosePred`, Definition 4.2) and on the lemma that Definition 4.5 implies CMZ14 unforgeability. No declaration under `KVAC/` names CMZ14.
+The umbrella issues #5, #8 and #11 stay open. Issue #8 closes when its sub‑issues close. The proof of Lemma 5.5, `agm_ufcmva_le_explicit`, still uses `sorry`, and #175 closed with the statement. Reopen #175 as a sub‑issue of #8 for that proof. Issue #5 waits on #104 (`disclosePred`, Definition 4.2) and on the lemma that Definition 4.5 implies CMZ14 unforgeability. No declaration under `KVAC/` names CMZ14.
 
 Issue #11 has no GitHub sub‑issues, so link #179 and #180 to it. Both ask for statements only. Open one issue for the proof of Theorem 5.2 under #11, to start after #179 and #180 close. Issue #11 closes when that proof has no `sorry`. No declaration on main states Theorem 5.2.
 
-Issues #60, #80, #101, #104, #179, #180, #184, #205, #223, #224, #253 to #255 and #280 stay open. Each closes when the task its body describes is done. Issue #80 closes with its two sub‑issues of Phase 3. Issue #179 waits on #293. Its next PR states Theorem 5.10 with explicit reductions and carries `Closes #179`. Assign owners to #101, #223, #224 and #280, which have none.
+Issues #60, #80, #101, #104, #179, #180, #184, #205, #223, #224, #253 to #255 and #280 stay open. Each closes when the task its body describes is done. Issue #80 closes with its two sub‑issues of Phase 2. Issue #205 also takes the proof of `omufAdvRO_lift` in `OracleCarrier.lean`, which still uses `sorry`. Its issue #183 is closed. Issue #179 waits on #293. Its next PR states Theorem 5.10 with explicit reductions and carries `Closes #179`. Assign owners to #101, #223, #224 and #280, which have none.
 
 ## Part A entries outstanding after closure
 
