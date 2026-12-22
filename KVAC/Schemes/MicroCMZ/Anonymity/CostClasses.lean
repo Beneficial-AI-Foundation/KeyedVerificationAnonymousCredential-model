@@ -45,10 +45,8 @@ variable {F G : ℕ → Type}
 variable [∀ lam, Field (F lam)] [∀ lam, Fintype (F lam)] [∀ lam, DecidableEq (F lam)]
   [∀ lam, SampleableType (F lam)] [∀ lam, DecidableEq (G lam)]
   [∀ lam, SampleableGroup (F lam) (G lam)]
-variable (HS : ℕ → HashSpec) (gen : ∀ lam, G lam) (n : ℕ → ℕ)
-variable (πiu : ∀ lam k, RiuProofSystem (HS lam) (G lam) (F lam) k)
-  (πis : ∀ lam, RisProofSystem (HS lam) (G lam) (F lam))
-  (πp : ∀ lam k, RpProofSystem (HS lam) (G lam) (F lam) k)
+variable {HS : ℕ → HashSpec} (Z : ∀ lam, μCMZProofSystems (HS lam) (G lam) (F lam))
+  (gen : ∀ lam, G lam) (n : ℕ → ℕ)
 
 /-- At every `lam`, the transform `anonIuRedTime` is monotone in the cost. -/
 theorem anonIuRedTime_mono (tVerifyIs tProveP tPred : ℕ → ℕ) (lam : ℕ) :
@@ -121,75 +119,54 @@ theorem anonIsRedTime_costClassMap (tSimIu tProveIs tRegion : ℕ → ℕ) (hn :
 
 /-! ## The three reductions with their costs -/
 
-/-- `A′` as a VCVio `ReductionWithCost` over the efficient families for `cost` (`EffAnon`:
+variable {Z gen n} {T : μCMZSuppliedTimes Z gen n} {c : μCMZPrimitiveCosts}
+  {Piu : ∀ lam, Region (HS lam)} {Inst : (∀ lam, InstAt (F := F) gen n lam) → Prop}
+
+/-- `A′` as a VCVio `ReductionWithCost` over the efficient families for `T.cost` (`EffAnon`:
 polynomially bounded cost, budgets kept on the runs) whose instances are in the class `Inst`: a
 family `A` goes to `anonIuRedFam A`, `anonIuRed` at the instance of each `A lam`, with the
-transform `anonIuRedTime`. The cost bound is the hypothesis `htIu`, an assumed inequality
+transform `anonIuRedTime`. The cost bound is the field `htIu` of `hT`, an assumed inequality
 between supplied numbers that nothing checks against the code. -/
-noncomputable def anonIuRedWithCost (tVerifyIs tProveP tPred : ℕ → ℕ)
-    (cost : (∀ lam, AdvAt HS gen πiu πis πp lam) → ℕ → AnonCost)
-    (timeIu : (∀ lam, IuAt HS gen n πiu lam) → ℕ → ℕ)
-    (Inst : (∀ lam, InstAt (F := F) gen n lam) → Prop)
-    (htIu : ∀ A, EffAnon HS gen n πiu πis πp cost A → Inst (fun l => (A l).inst) → ∀ lam,
-      timeIu (anonIuRedFam A) lam ≤
-        anonIuRedTime n tVerifyIs tProveP tPred lam (cost (fun l => (A l).adv) lam)) :
+noncomputable def anonIuRedWithCost (hT : T.ReductionsBounded c Piu Inst) :
     SecurityGame.ReductionWithCost
-      (fun A : {A // EffAnon HS gen n πiu πis πp cost A ∧ Inst (fun l => (A l).inst)} =>
-        cost (fun l => (A.1 l).adv))
-      timeIu where
+      (fun A : {A // EffAnon T.cost A ∧ Inst (fun l => (A l).inst)} =>
+        T.cost (fun l => (A.1 l).adv))
+      T.timeIu where
   reduce A := anonIuRedFam A.1
-  transform := anonIuRedTime n tVerifyIs tProveP tPred
-  monotone_transform := anonIuRedTime_mono n tVerifyIs tProveP tPred
-  cost_bound A lam := htIu A.1 A.2.1 A.2.2 lam
+  transform := anonIuRedTime n c.tVerifyIs c.tProveP c.tPred
+  monotone_transform := anonIuRedTime_mono n c.tVerifyIs c.tProveP c.tPred
+  cost_bound A lam := hT.htIu A.1 A.2.1 A.2.2 lam
 
-/-- `D′` as a VCVio `ReductionWithCost` over the efficient families for `cost` (`EffAnon`:
+/-- `D′` as a VCVio `ReductionWithCost` over the efficient families for `T.cost` (`EffAnon`:
 polynomially bounded cost, budgets kept on the runs) whose instances are in the class `Inst`: a
-family `A` goes to `anonPRedFam simIu Piu A`, `anonPRedSim` through `toZKIn` at the region `Piu
+family `A` goes to `anonPRedFam Piu A`, `anonPRedSim` through `toZKIn` at the region `Piu
 lam` and at the instance of each `A lam`, with the transform `anonPRedTime`. The cost bound is
-the hypothesis `htP`, an assumed inequality between supplied numbers that nothing checks
+the field `htP` of `hT`, an assumed inequality between supplied numbers that nothing checks
 against the code. -/
-noncomputable def anonPRedWithCost (simIu : ∀ lam k, RiuSimulator (HS lam) (πiu lam k))
-    -- the region of the simulator of `ZKP_cmz.iu`, as in `μCMZ_anonymity_secureAgainst`
-    (Piu : ∀ lam, Region (HS lam))
-    (kv tVerifyIs tSimIu tPred tRegion : ℕ → ℕ)
-    (cost : (∀ lam, AdvAt HS gen πiu πis πp lam) → ℕ → AnonCost)
-    (timeP : (∀ lam, PAt HS gen n πp lam) → ℕ → ℕ)
-    (Inst : (∀ lam, InstAt (F := F) gen n lam) → Prop)
-    (htP : ∀ A, EffAnon HS gen n πiu πis πp cost A → Inst (fun l => (A l).inst) → ∀ lam,
-      timeP (anonPRedFam simIu Piu A) lam ≤
-        anonPRedTime n kv tVerifyIs tSimIu tPred tRegion lam (cost (fun l => (A l).adv) lam)) :
+noncomputable def anonPRedWithCost (hT : T.ReductionsBounded c Piu Inst) :
     SecurityGame.ReductionWithCost
-      (fun A : {A // EffAnon HS gen n πiu πis πp cost A ∧ Inst (fun l => (A l).inst)} =>
-        cost (fun l => (A.1 l).adv))
-      timeP where
-  reduce A := anonPRedFam simIu Piu A.1
-  transform := anonPRedTime n kv tVerifyIs tSimIu tPred tRegion
-  monotone_transform := anonPRedTime_mono n kv tVerifyIs tSimIu tPred tRegion
-  cost_bound A lam := htP A.1 A.2.1 A.2.2 lam
+      (fun A : {A // EffAnon T.cost A ∧ Inst (fun l => (A l).inst)} =>
+        T.cost (fun l => (A.1 l).adv))
+      T.timeP where
+  reduce A := anonPRedFam Piu A.1
+  transform := anonPRedTime n c.kv c.tVerifyIs c.tSimIu c.tPred c.tRegion
+  monotone_transform := anonPRedTime_mono n c.kv c.tVerifyIs c.tSimIu c.tPred c.tRegion
+  cost_bound A lam := hT.htP A.1 A.2.1 A.2.2 lam
 
-/-- `A″` as a VCVio `ReductionWithCost` over the efficient families for `cost` (`EffAnon`:
+/-- `A″` as a VCVio `ReductionWithCost` over the efficient families for `T.cost` (`EffAnon`:
 polynomially bounded cost, budgets kept on the runs) whose instances are in the class `Inst`: a
-family `A` goes to `anonIsRedFam simIu Piu A`, `anonIsRedSim` through `toKSNDIn` at the region
+family `A` goes to `anonIsRedFam Piu A`, `anonIsRedSim` through `toKSNDIn` at the region
 `Piu lam` and at the instance of each `A lam`, with the transform `anonIsRedTime`. The cost
-bound is the hypothesis `htIs`, an assumed inequality between supplied numbers that nothing
+bound is the field `htIs` of `hT`, an assumed inequality between supplied numbers that nothing
 checks against the code. -/
-noncomputable def anonIsRedWithCost (simIu : ∀ lam k, RiuSimulator (HS lam) (πiu lam k))
-    -- the region of the simulator of `ZKP_cmz.iu`, as in `μCMZ_anonymity_secureAgainst`
-    (Piu : ∀ lam, Region (HS lam))
-    (tSimIu tProveIs tRegion : ℕ → ℕ)
-    (cost : (∀ lam, AdvAt HS gen πiu πis πp lam) → ℕ → AnonCost)
-    (timeIs : (∀ lam, IsAt HS gen πis lam) → ℕ → ℕ)
-    (Inst : (∀ lam, InstAt (F := F) gen n lam) → Prop)
-    (htIs : ∀ A, EffAnon HS gen n πiu πis πp cost A → Inst (fun l => (A l).inst) → ∀ lam,
-      timeIs (anonIsRedFam simIu Piu A) lam ≤
-        anonIsRedTime n tSimIu tProveIs tRegion lam (cost (fun l => (A l).adv) lam)) :
+noncomputable def anonIsRedWithCost (hT : T.ReductionsBounded c Piu Inst) :
     SecurityGame.ReductionWithCost
-      (fun A : {A // EffAnon HS gen n πiu πis πp cost A ∧ Inst (fun l => (A l).inst)} =>
-        cost (fun l => (A.1 l).adv))
-      timeIs where
-  reduce A := anonIsRedFam simIu Piu A.1
-  transform := anonIsRedTime n tSimIu tProveIs tRegion
-  monotone_transform := anonIsRedTime_mono n tSimIu tProveIs tRegion
-  cost_bound A lam := htIs A.1 A.2.1 A.2.2 lam
+      (fun A : {A // EffAnon T.cost A ∧ Inst (fun l => (A l).inst)} =>
+        T.cost (fun l => (A.1 l).adv))
+      T.timeIs where
+  reduce A := anonIsRedFam Piu A.1
+  transform := anonIsRedTime n c.tSimIu c.tProveIs c.tRegion
+  monotone_transform := anonIsRedTime_mono n c.tSimIu c.tProveIs c.tRegion
+  cost_bound A lam := hT.htIs A.1 A.2.1 A.2.2 lam
 
 end KVAC.Schemes.MicroCMZ

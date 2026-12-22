@@ -627,23 +627,21 @@ variable {F G : ℕ → Type}
 variable [∀ lam, Field (F lam)] [∀ lam, Fintype (F lam)] [∀ lam, DecidableEq (F lam)]
   [∀ lam, SampleableType (F lam)] [∀ lam, DecidableEq (G lam)]
   [∀ lam, SampleableGroup (F lam) (G lam)]
-variable (HS : ℕ → HashSpec) (gen : ∀ lam, G lam) (n : ℕ → ℕ)
-variable (πiu : ∀ lam k, RiuProofSystem (HS lam) (G lam) (F lam) k)
-  (πis : ∀ lam, RisProofSystem (HS lam) (G lam) (F lam))
-  (πp : ∀ lam k, RpProofSystem (HS lam) (G lam) (F lam) k)
+variable {HS : ℕ → HashSpec} {Z : ∀ lam, μCMZProofSystems (HS lam) (G lam) (F lam)}
+  {gen : ∀ lam, G lam} {n : ℕ → ℕ} {lam : ℕ}
 
 /-- The query budgets of `A′` (`anonIuRed`) from the budgets of the adversary on the runs of
 the interaction (`AnonAt.ReachBudgeted`), as in `anonIuRed_isQueryBoundP`. `A′` runs `respond`
 on the private state that its run of `prepare` returns, and `D` on the state that its run of
 `respond` returns, so the budgets at the states that no run reaches are not used. -/
-theorem anonIuRed_isQueryBoundP_of_reachBudgeted {lam : ℕ} (a : AnonAt HS gen n πiu πis πp lam)
+theorem anonIuRed_isQueryBoundP_of_reachBudgeted (a : AnonAt Z gen n lam)
     (c : AnonCost) (ha : a.ReachBudgeted c) (kp kv : ℕ)
-    (hkp : ∀ H x w, IsQueryBoundP ((πp lam (n lam)).prove H x w) isHash kp)
-    (hkv : ∀ H x π, IsQueryBoundP ((πis lam).verify H x π) isHash kv) :
+    (hkp : ∀ H x w, IsQueryBoundP (((Z lam).p (n lam)).prove H x w) isHash kp)
+    (hkv : ∀ H x π, IsQueryBoundP ((Z lam).is.verify H x π) isHash kv) :
     IsQueryBoundP ((anonIuRedAt a).A.run (secParam := lam) a.inst.H) isOwn 1 ∧
       IsQueryBoundP ((anonIuRedAt a).A.run (secParam := lam) a.inst.H) isHashIn
         (c.q₁ + c.q₂ + kv + c.qD + c.qP * kp) :=
-  anonIuRed_run_isQueryBoundP (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam) a.inst.H
+  anonIuRed_run_isQueryBoundP (HS lam) (gen lam) (Z lam).iu (Z lam).is (Z lam).p a.inst.H
     a.inst.sk a.inst.pp a.inst.m a.inst.φ a.adv.issuer a.adv.D a.inst.H ha.1 ha.2.1 ha.2.2.1
     ha.2.2.2 hkp hkv
 
@@ -656,28 +654,26 @@ instance of `a`, makes at most one `Prove` query and at most
 verification of `π_is` in the unblinding, of `D`, and of one run of `πp.prove` for each
 `Present` query of `D` that `A′` answers with a presentation. Coin queries are not
 counted. -/
-theorem anonIuRed_isQueryBoundP {lam : ℕ} (a : AnonAt HS gen n πiu πis πp lam) (c : AnonCost)
+theorem anonIuRed_isQueryBoundP (a : AnonAt Z gen n lam) (c : AnonCost)
     (ha : a.Budgeted c) (kp kv : ℕ)
-    (hkp : ∀ H x w, IsQueryBoundP ((πp lam (n lam)).prove H x w) isHash kp)
-    (hkv : ∀ H x π, IsQueryBoundP ((πis lam).verify H x π) isHash kv) :
+    (hkp : ∀ H x w, IsQueryBoundP (((Z lam).p (n lam)).prove H x w) isHash kp)
+    (hkv : ∀ H x π, IsQueryBoundP ((Z lam).is.verify H x π) isHash kv) :
     IsQueryBoundP ((anonIuRedAt a).A.run (secParam := lam) a.inst.H) isOwn 1 ∧
       IsQueryBoundP ((anonIuRedAt a).A.run (secParam := lam) a.inst.H) isHashIn
         (c.q₁ + c.q₂ + kv + c.qD + c.qP * kp) :=
-  anonIuRed_isQueryBoundP_of_reachBudgeted HS gen n πiu πis πp a c ha.reachBudgeted kp kv
-    hkp hkv
+  anonIuRed_isQueryBoundP_of_reachBudgeted a c ha.reachBudgeted kp kv hkp hkv
 
 /-- The query budgets of `D′` from the budgets of the adversary on the runs of the
 interaction (`AnonAt.ReachBudgeted`), as in `anonPRedSim_toZK_isQueryBoundP`. -/
-theorem anonPRedSim_toZK_isQueryBoundP_of_reachBudgeted
-    (simIu : ∀ lam k, RiuSimulator (HS lam) (πiu lam k)) {lam : ℕ}
-    (a : AnonAt HS gen n πiu πis πp lam) (c : AnonCost) (ha : a.ReachBudgeted c) (kv : ℕ)
-    (hkv : ∀ H x π, IsQueryBoundP ((πis lam).verify H x π) isHash kv)
+theorem anonPRedSim_toZK_isQueryBoundP_of_reachBudgeted (a : AnonAt Z gen n lam)
+    (c : AnonCost) (ha : a.ReachBudgeted c) (kv : ℕ)
+    (hkv : ∀ H x π, IsQueryBoundP ((Z lam).is.verify H x π) isHash kv)
     (Piu : Region (HS lam)) :
-    IsQueryBoundP ((anonPRedAt (simIu lam) Piu a).A.run (secParam := lam) a.inst.H) isOwn c.qP ∧
-      IsQueryBoundP ((anonPRedAt (simIu lam) Piu a).A.run (secParam := lam) a.inst.H) isHashIn
+    IsQueryBoundP ((anonPRedAt Piu a).A.run (secParam := lam) a.inst.H) isOwn c.qP ∧
+      IsQueryBoundP ((anonPRedAt Piu a).A.run (secParam := lam) a.inst.H) isHashIn
         (c.q₁ + c.q₂ + kv + c.qD) := by
-  have hrun := anonPRedSim_run_isQueryBoundP (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam)
-    (simIu lam) a.inst.H a.inst.sk a.inst.pp a.inst.m a.inst.φ a.adv.issuer a.adv.D a.inst.H
+  have hrun := anonPRedSim_run_isQueryBoundP (HS lam) (gen lam) (Z lam).iu (Z lam).is (Z lam).p
+    (Z lam).simIu a.inst.H a.inst.sk a.inst.pp a.inst.m a.inst.φ a.adv.issuer a.adv.D a.inst.H
     ha.1 ha.2.1 ha.2.2.1 ha.2.2.2 hkv
   exact ⟨isQueryBoundP_toZK_own _ Piu _ hrun.1, isQueryBoundP_toZK_hash _ Piu _ hrun.2⟩
 
@@ -690,27 +686,23 @@ query of `D`, and at most `c.q₁ + c.q₂ + kv + c.qD` hash queries: those of `
 `respond`, of the verification of `π_is` in the unblinding, and of `D`. The simulator of
 `ZKP_cmz.iu` runs on the local table of `toZKIn` and makes no hash query. Coin queries are not
 counted. The bound holds for every region `Piu` and asks no confinement. -/
-theorem anonPRedSim_toZK_isQueryBoundP (simIu : ∀ lam k, RiuSimulator (HS lam) (πiu lam k))
-    {lam : ℕ}
-    (a : AnonAt HS gen n πiu πis πp lam) (c : AnonCost) (ha : a.Budgeted c) (kv : ℕ)
-    (hkv : ∀ H x π, IsQueryBoundP ((πis lam).verify H x π) isHash kv)
+theorem anonPRedSim_toZK_isQueryBoundP (a : AnonAt Z gen n lam)
+    (c : AnonCost) (ha : a.Budgeted c) (kv : ℕ)
+    (hkv : ∀ H x π, IsQueryBoundP ((Z lam).is.verify H x π) isHash kv)
     (Piu : Region (HS lam)) :
-    IsQueryBoundP ((anonPRedAt (simIu lam) Piu a).A.run (secParam := lam) a.inst.H) isOwn c.qP ∧
-      IsQueryBoundP ((anonPRedAt (simIu lam) Piu a).A.run (secParam := lam) a.inst.H) isHashIn
+    IsQueryBoundP ((anonPRedAt Piu a).A.run (secParam := lam) a.inst.H) isOwn c.qP ∧
+      IsQueryBoundP ((anonPRedAt Piu a).A.run (secParam := lam) a.inst.H) isHashIn
         (c.q₁ + c.q₂ + kv + c.qD) :=
-  anonPRedSim_toZK_isQueryBoundP_of_reachBudgeted HS gen n πiu πis πp simIu a c
-    ha.reachBudgeted kv hkv Piu
+  anonPRedSim_toZK_isQueryBoundP_of_reachBudgeted a c ha.reachBudgeted kv hkv Piu
 
 /-- The query budget of `A″` from the budgets of the adversary on the runs of the interaction
 (`AnonAt.ReachBudgeted`), as in `anonIsRedSim_toKSND_isQueryBoundP`. -/
-theorem anonIsRedSim_toKSND_isQueryBoundP_of_reachBudgeted
-    (simIu : ∀ lam k, RiuSimulator (HS lam) (πiu lam k)) {lam : ℕ}
-    (a : AnonAt HS gen n πiu πis πp lam) (c : AnonCost) (ha : a.ReachBudgeted c)
+theorem anonIsRedSim_toKSND_isQueryBoundP_of_reachBudgeted (a : AnonAt Z gen n lam)
+    (c : AnonCost) (ha : a.ReachBudgeted c)
     (Piu : Region (HS lam)) :
-    IsQueryBoundP ((anonIsRedAt (simIu lam) Piu a).A.run (secParam := lam) a.inst.H) isHash
-      (c.q₁ + c.q₂) :=
+    IsQueryBoundP ((anonIsRedAt Piu a).A.run (secParam := lam) a.inst.H) isHash (c.q₁ + c.q₂) :=
   isQueryBoundP_toKSND_hash _ Piu _
-    (anonIsRedSim_run_isQueryBoundP (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam) (simIu lam)
+    (anonIsRedSim_run_isQueryBoundP (HS lam) (gen lam) (Z lam).iu (Z lam).is (Z lam).p (Z lam).simIu
       a.inst.H a.inst.sk a.inst.pp a.inst.m a.inst.φ a.adv.issuer a.inst.H ha.1 ha.2.1)
 
 /-- The query budget of `A″`, the reduction `KSNDSimAdversary.toKSNDIn` of `anonIsRedSim` at
@@ -720,13 +712,10 @@ the adversary of `a` keeps the budgets of `c` (`AnonAt.Budgeted`). Then `A″`, 
 `respond`. It runs neither `D` nor a verifier, and the simulator of `ZKP_cmz.iu` runs on the
 local table of `toKSNDIn` and makes no hash query. Coin queries are not counted. The bound
 holds for every region `Piu` and asks no confinement. -/
-theorem anonIsRedSim_toKSND_isQueryBoundP (simIu : ∀ lam k, RiuSimulator (HS lam) (πiu lam k))
-    {lam : ℕ}
-    (a : AnonAt HS gen n πiu πis πp lam) (c : AnonCost) (ha : a.Budgeted c)
+theorem anonIsRedSim_toKSND_isQueryBoundP (a : AnonAt Z gen n lam)
+    (c : AnonCost) (ha : a.Budgeted c)
     (Piu : Region (HS lam)) :
-    IsQueryBoundP ((anonIsRedAt (simIu lam) Piu a).A.run (secParam := lam) a.inst.H) isHash
-      (c.q₁ + c.q₂) :=
-  anonIsRedSim_toKSND_isQueryBoundP_of_reachBudgeted HS gen n πiu πis πp simIu a c
-    ha.reachBudgeted Piu
+    IsQueryBoundP ((anonIsRedAt Piu a).A.run (secParam := lam) a.inst.H) isHash (c.q₁ + c.q₂) :=
+  anonIsRedSim_toKSND_isQueryBoundP_of_reachBudgeted a c ha.reachBudgeted Piu
 
 end KVAC.Schemes.MicroCMZ

@@ -64,80 +64,70 @@ variable {F G : ℕ → Type}
 variable [∀ lam, Field (F lam)] [∀ lam, Fintype (F lam)] [∀ lam, DecidableEq (F lam)]
   [∀ lam, SampleableType (F lam)] [∀ lam, DecidableEq (G lam)]
   [∀ lam, SampleableGroup (F lam) (G lam)]
-variable (HS : ℕ → HashSpec) (gen : ∀ lam, G lam) (n : ℕ → ℕ)
-variable (πiu : ∀ lam k, RiuProofSystem (HS lam) (G lam) (F lam) k)
-  (πis : ∀ lam, RisProofSystem (HS lam) (G lam) (F lam))
-  (πp : ∀ lam k, RpProofSystem (HS lam) (G lam) (F lam) k)
+variable {HS : ℕ → HashSpec} (Z : ∀ lam, μCMZProofSystems (HS lam) (G lam) (F lam))
+  (gen : ∀ lam, G lam) (n : ℕ → ℕ)
 
-/-! ## Adversaries at one security parameter -/
+/-! ## Adversaries at one security parameter
+
+`Z lam` is the record `μCMZProofSystems` at the security parameter `lam`: the three proof
+systems of μCMZ with the two simulators and the extractor that `μCMZAnonSimulator` runs. -/
+
+section Adversaries
+
+variable (lam : ℕ)
 
 /-- An anonymity adversary of Definition 4.4 at the security parameter `lam`, without an
 instance: the issuer adversary `A` and the distinguisher `D`. -/
-structure AdvAt (lam : ℕ) where
+structure AdvAt where
   /-- The issuer adversary `A`. -/
-  issuer : AnonIssuer (HS lam)
-    (μCMZCredentialSyntax (F lam) (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam))
+  issuer : AnonIssuer (HS lam) ((Z lam).credential (gen lam))
   /-- The distinguisher `D`, on the state of `issuer`. -/
-  D : AnonDistinguisher (HS lam)
-    (μCMZCredentialSyntax (F lam) (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam)) issuer.StA
+  D : AnonDistinguisher (HS lam) ((Z lam).credential (gen lam)) issuer.StA
 
-/-- An instance of the quantifier prefix of Definition 4.4 at `lam`: a crs `H ≠ 0`, which
-is what the setup of μCMZ returns (`mem_support_setup`), keys in the support of key
-generation, an attribute vector `m` and a predicate `φ` with `φ(m) = 1`. -/
-structure InstAt (lam : ℕ) where
-  /-- The crs. -/
-  H : G lam
-  /-- The crs is nonzero. -/
-  hH : H ≠ 0
-  /-- The secret key. -/
-  sk : Key (F lam) (n lam)
-  /-- The public parameters. -/
-  pp : Params (G lam) (n lam)
-  /-- `(sk, pp)` is in the support of key generation at `H`. -/
-  hkeys : (sk, pp) ∈ support (keygen (F := F lam) (n := n lam) H (gen lam))
-  /-- The attribute vector. -/
-  m : Fin (n lam) → F lam
-  /-- The predicate. -/
-  φ : Policy (F lam) (n lam)
-  /-- `φ(m) = 1`. -/
-  hφ : φ m = true
+/-- An instance of the quantifier prefix of Definition 4.4 at `lam`, `μCMZInstance` at the
+group, the generator and the attribute count of `lam`: a crs `H ≠ 0`, which is what the setup
+of μCMZ returns (`mem_support_setup`), keys in the support of key generation, an attribute
+vector `m` and a predicate `φ` with `φ(m) = 1`. -/
+abbrev InstAt : Type := μCMZInstance (F lam) (gen lam) (n lam)
 
 /-- An anonymity adversary at `lam` with an instance. -/
-structure AnonAt (lam : ℕ) where
+structure AnonAt where
   /-- The instance. -/
   inst : InstAt (F := F) gen n lam
   /-- The adversary. -/
-  adv : AdvAt HS gen πiu πis πp lam
+  adv : AdvAt Z gen lam
 
 /-- A zero-knowledge adversary of `ZKP_cmz.iu` at `lam`, with the nonzero crs of its game. -/
-structure IuAt (lam : ℕ) where
+structure IuAt where
   /-- The crs. -/
   H : G lam
   /-- The crs is nonzero. -/
   hH : H ≠ 0
   /-- The adversary, in the game of `riuNIZKP` at `H`. -/
-  A : ZKAdversary (HS lam) (riuNIZKP (HS lam) (gen lam) H (πiu lam (n lam)))
+  A : ZKAdversary (HS lam) (riuNIZKP (HS lam) (gen lam) H ((Z lam).iu (n lam)))
 
 /-- A zero-knowledge adversary of `ZKP_cmz.p` at `lam`, with the nonzero crs of its game. -/
-structure PAt (lam : ℕ) where
+structure PAt where
   /-- The crs. -/
   H : G lam
   /-- The crs is nonzero. -/
   hH : H ≠ 0
   /-- The adversary, in the game of `rpNIZKP` at `H`. -/
-  A : ZKAdversary (HS lam) (rpNIZKP (HS lam) (gen lam) H (πp lam (n lam)))
+  A : ZKAdversary (HS lam) (rpNIZKP (HS lam) (gen lam) H ((Z lam).p (n lam)))
 
 /-- A knowledge-soundness adversary of `ZKP_cmz.is` at `lam`, with the nonzero crs of its
 game. `IsAt` is a structure, an adversary with its crs, and not a predicate: `Is` names the
 proof system `ZKP_cmz.is`, as `Iu` and `P` name `ZKP_cmz.iu` and `ZKP_cmz.p` in `IuAt` and
 `PAt`. -/
-structure IsAt (lam : ℕ) where
+structure IsAt where
   /-- The crs. -/
   H : G lam
   /-- The crs is nonzero. -/
   hH : H ≠ 0
   /-- The adversary, in the game of `risNIZKP` at `H`. -/
-  A : KSNDAdversary (HS lam) (risNIZKP (HS lam) (gen lam) H (πis lam))
+  A : KSNDAdversary (HS lam) (risNIZKP (HS lam) (gen lam) H (Z lam).is)
+
+end Adversaries
 
 /-! ## The three reductions
 
@@ -152,49 +142,45 @@ reduction is built in one place. -/
 
 section Reductions
 
-variable {HS gen n πiu πis πp}
+variable {Z gen n} {lam : ℕ}
 
 /-- `A′` at `lam`: `anonIuRed` at the instance of `a`, in the zero-knowledge game of
 `ZKP_cmz.iu` at the crs `H` of the instance. -/
-noncomputable def anonIuRedAt {lam : ℕ} (a : AnonAt HS gen n πiu πis πp lam) :
-    IuAt HS gen n πiu lam :=
-  ⟨a.inst.H, a.inst.hH, anonIuRed (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam) a.inst.H
+noncomputable def anonIuRedAt (a : AnonAt Z gen n lam) : IuAt Z gen n lam :=
+  ⟨a.inst.H, a.inst.hH, anonIuRed (HS lam) (gen lam) (Z lam).iu (Z lam).is (Z lam).p a.inst.H
     a.inst.sk a.inst.pp a.inst.m a.inst.φ a.adv.issuer a.adv.D⟩
 
-/-- `D′` at `lam`: `anonPRedSim` with the simulator `simIu` of `ZKP_cmz.iu`, at the instance
+/-- `D′` at `lam`: `anonPRedSim` with the simulator of `ZKP_cmz.iu`, at the instance
 of `a`, through `ZKSimAdversary.toZKIn` at the region `Piu` of that simulator, in the
 zero-knowledge game of `ZKP_cmz.p` at the crs `H` of the instance. -/
-noncomputable def anonPRedAt {lam : ℕ} (simIu : ∀ k, RiuSimulator (HS lam) (πiu lam k))
-    (Piu : Region (HS lam)) (a : AnonAt HS gen n πiu πis πp lam) : PAt HS gen n πp lam :=
-  ⟨a.inst.H, a.inst.hH, (anonPRedSim (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam) simIu
-    a.inst.H a.inst.sk a.inst.pp a.inst.m a.inst.φ a.adv.issuer a.adv.D).toZKIn Piu⟩
+noncomputable def anonPRedAt (Piu : Region (HS lam)) (a : AnonAt Z gen n lam) :
+    PAt Z gen n lam :=
+  ⟨a.inst.H, a.inst.hH, (anonPRedSim (HS lam) (gen lam) (Z lam).iu (Z lam).is (Z lam).p
+    (Z lam).simIu a.inst.H a.inst.sk a.inst.pp a.inst.m a.inst.φ a.adv.issuer a.adv.D).toZKIn Piu⟩
 
-/-- `A″` at `lam`: `anonIsRedSim` with the simulator `simIu` of `ZKP_cmz.iu`, at the instance
+/-- `A″` at `lam`: `anonIsRedSim` with the simulator of `ZKP_cmz.iu`, at the instance
 of `a`, through `KSNDSimAdversary.toKSNDIn` at the region `Piu` of that simulator, in the
 knowledge-soundness game of `ZKP_cmz.is` at the crs `H` of the instance. -/
-noncomputable def anonIsRedAt {lam : ℕ} (simIu : ∀ k, RiuSimulator (HS lam) (πiu lam k))
-    (Piu : Region (HS lam)) (a : AnonAt HS gen n πiu πis πp lam) : IsAt HS gen πis lam :=
-  ⟨a.inst.H, a.inst.hH, (anonIsRedSim (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam) simIu
-    a.inst.H a.inst.sk a.inst.pp a.inst.m a.inst.φ a.adv.issuer).toKSNDIn Piu⟩
+noncomputable def anonIsRedAt (Piu : Region (HS lam)) (a : AnonAt Z gen n lam) :
+    IsAt Z gen lam :=
+  ⟨a.inst.H, a.inst.hH, (anonIsRedSim (HS lam) (gen lam) (Z lam).iu (Z lam).is (Z lam).p
+    (Z lam).simIu a.inst.H a.inst.sk a.inst.pp a.inst.m a.inst.φ a.adv.issuer).toKSNDIn Piu⟩
 
 /-- The family of `A′` of a family `A`: `anonIuRedAt` at every security parameter. -/
-noncomputable def anonIuRedFam (A : ∀ lam, AnonAt HS gen n πiu πis πp lam) :
-    ∀ lam, IuAt HS gen n πiu lam :=
+noncomputable def anonIuRedFam (A : ∀ lam, AnonAt Z gen n lam) : ∀ lam, IuAt Z gen n lam :=
   fun lam => anonIuRedAt (A lam)
 
 /-- The family of `D′` of a family `A`: `anonPRedAt` at every security parameter, with the
-simulator `simIu lam` and the region `Piu lam`. -/
-noncomputable def anonPRedFam (simIu : ∀ lam k, RiuSimulator (HS lam) (πiu lam k))
-    (Piu : ∀ lam, Region (HS lam)) (A : ∀ lam, AnonAt HS gen n πiu πis πp lam) :
-    ∀ lam, PAt HS gen n πp lam :=
-  fun lam => anonPRedAt (simIu lam) (Piu lam) (A lam)
+simulator of `ZKP_cmz.iu` and the region `Piu lam`. -/
+noncomputable def anonPRedFam (Piu : ∀ lam, Region (HS lam)) (A : ∀ lam, AnonAt Z gen n lam) :
+    ∀ lam, PAt Z gen n lam :=
+  fun lam => anonPRedAt (Piu lam) (A lam)
 
 /-- The family of `A″` of a family `A`: `anonIsRedAt` at every security parameter, with the
-simulator `simIu lam` and the region `Piu lam`. -/
-noncomputable def anonIsRedFam (simIu : ∀ lam k, RiuSimulator (HS lam) (πiu lam k))
-    (Piu : ∀ lam, Region (HS lam)) (A : ∀ lam, AnonAt HS gen n πiu πis πp lam) :
-    ∀ lam, IsAt HS gen πis lam :=
-  fun lam => anonIsRedAt (simIu lam) (Piu lam) (A lam)
+simulator of `ZKP_cmz.iu` and the region `Piu lam`. -/
+noncomputable def anonIsRedFam (Piu : ∀ lam, Region (HS lam)) (A : ∀ lam, AnonAt Z gen n lam) :
+    ∀ lam, IsAt Z gen lam :=
+  fun lam => anonIsRedAt (Piu lam) (A lam)
 
 end Reductions
 
@@ -203,45 +189,26 @@ end Reductions
 /-- The anonymity game of Definition 4.4 for μCMZ with the simulator `μCMZAnonSimulator`.
 At `lam` the advantage of a family `A` is `AnonAdv` at the instance of `A lam`, from the
 empty random-oracle table. -/
-noncomputable def anonGame (simIu : ∀ lam k, RiuSimulator (HS lam) (πiu lam k))
-    (simP : ∀ lam k, RpSimulator (HS lam) (πp lam k))
-    (extIs : ∀ lam, RisExtractor (HS lam) (πis lam)) :
-    SecurityGame (∀ lam, AnonAt HS gen n πiu πis πp lam) where
+noncomputable def anonGame : SecurityGame (∀ lam, AnonAt Z gen n lam) where
   advantage A lam := ENNReal.ofReal
-    (AnonAdv (HS lam)
-      (μCMZCredentialSyntax (F lam) (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam))
-      (A lam).adv.issuer (A lam).adv.D
-      (μCMZAnonSimulator (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam) (simIu lam)
-        (simP lam) (extIs lam))
-      (secParam := lam) (n := n lam) (A lam).inst.H (A lam).inst.sk (A lam).inst.pp
-      (A lam).inst.m (A lam).inst.φ ∅)
+    ((Z lam).anonAdv (A lam).inst (A lam).adv.issuer (A lam).adv.D lam)
 
-/-- Zero knowledge of `ZKP_cmz.iu` with the simulator `simIu`. At `lam` the advantage of
+/-- Zero knowledge of `ZKP_cmz.iu` with its simulator in `Z`. At `lam` the advantage of
 a family `B` is `ZKAdv` at the crs of `B lam`. -/
-noncomputable def zkIuGame (simIu : ∀ lam k, RiuSimulator (HS lam) (πiu lam k)) :
-    SecurityGame (∀ lam, IuAt HS gen n πiu lam) where
+noncomputable def zkIuGame : SecurityGame (∀ lam, IuAt Z gen n lam) where
   advantage B lam := ENNReal.ofReal
-    (ZKAdv (HS lam) (riuNIZKP (HS lam) (gen lam) (B lam).H (πiu lam (n lam)))
-      (riuDecRel (HS lam) (gen lam) (B lam).H (πiu lam (n lam))) (B lam).A
-      (riuSimToZK (HS lam) (gen lam) (B lam).H (πiu lam (n lam)) (simIu lam (n lam))) lam)
+    (riuZKAdv (gen := gen lam) (B lam).A ((Z lam).simIu (n lam)) lam)
 
-/-- Zero knowledge of `ZKP_cmz.p` with the simulator `simP`. At `lam` the advantage of a
+/-- Zero knowledge of `ZKP_cmz.p` with its simulator in `Z`. At `lam` the advantage of a
 family `B` is `ZKAdv` at the crs of `B lam`. -/
-noncomputable def zkPGame (simP : ∀ lam k, RpSimulator (HS lam) (πp lam k)) :
-    SecurityGame (∀ lam, PAt HS gen n πp lam) where
+noncomputable def zkPGame : SecurityGame (∀ lam, PAt Z gen n lam) where
   advantage B lam := ENNReal.ofReal
-    (ZKAdv (HS lam) (rpNIZKP (HS lam) (gen lam) (B lam).H (πp lam (n lam)))
-      (rpDecRel (HS lam) (gen lam) (B lam).H (πp lam (n lam))) (B lam).A
-      (rpSimToZK (HS lam) (gen lam) (B lam).H (πp lam (n lam)) (simP lam (n lam))) lam)
+    (rpZKAdv (gen := gen lam) (B lam).A ((Z lam).simP (n lam)) lam)
 
-/-- Knowledge soundness of `ZKP_cmz.is` with the trace extractor `extIs`. At `lam` the
+/-- Knowledge soundness of `ZKP_cmz.is` with its trace extractor in `Z`. At `lam` the
 advantage of a family `B` is `KSNDAdv` at the crs of `B lam`. -/
-noncomputable def ksndIsGame (extIs : ∀ lam, RisExtractor (HS lam) (πis lam)) :
-    SecurityGame (∀ lam, IsAt HS gen πis lam) where
-  advantage B lam :=
-    KSNDAdv (HS lam) (risNIZKP (HS lam) (gen lam) (B lam).H (πis lam))
-      (TraceExtractor.toKSND (risExtToTrace (HS lam) (gen lam) (B lam).H (πis lam) (extIs lam)))
-      (B lam).A (risDecRel (HS lam) (gen lam) (B lam).H (πis lam)) lam
+noncomputable def ksndIsGame : SecurityGame (∀ lam, IsAt Z gen lam) where
+  advantage B lam := risKSNDAdv (gen := gen lam) (B lam).A (Z lam).extIs lam
 
 /-! ## Efficiency classes
 
@@ -282,6 +249,10 @@ adversary families through an inclusion, which this development does not prove.
 The examples at the end of the file check, on the definitions, what a running time and
 the budgets do. -/
 
+section EfficiencyClasses
+
+variable {Z gen n} {lam : ℕ}
+
 /-- A family of runs of zero-knowledge adversaries keeps polynomially bounded `Prove` and
 hash budgets: there are polynomially bounded `qP` and `qH` such that the run at `lam` makes at
 most `qP lam` queries to its own oracle (`isOwn`, the `Prove` oracle of a zero-knowledge game)
@@ -295,13 +266,13 @@ def ZKPolyBudgets {Q D : ℕ → Type} {spec : ∀ lam, OracleSpec (Q lam ⊕ (�
 /-- The efficient families of zero-knowledge adversaries of `ZKP_cmz.iu`: the supplied
 running time `time` is polynomially bounded, and the code keeps polynomially bounded
 `Prove` and hash budgets at the crs of each `B lam` (`ZKPolyBudgets`). -/
-def EffIu (time : (∀ lam, IuAt HS gen n πiu lam) → ℕ → ℕ) (B : ∀ lam, IuAt HS gen n πiu lam) :
+def EffIu (time : (∀ lam, IuAt Z gen n lam) → ℕ → ℕ) (B : ∀ lam, IuAt Z gen n lam) :
     Prop :=
   SecurityGame.EfficientFor time PolyBounded B ∧
   ZKPolyBudgets fun lam => (B lam).A.run (secParam := lam) (B lam).H
 
 /-- The efficient families of zero-knowledge adversaries of `ZKP_cmz.p`, as in `EffIu`. -/
-def EffP (time : (∀ lam, PAt HS gen n πp lam) → ℕ → ℕ) (B : ∀ lam, PAt HS gen n πp lam) :
+def EffP (time : (∀ lam, PAt Z gen n lam) → ℕ → ℕ) (B : ∀ lam, PAt Z gen n lam) :
     Prop :=
   SecurityGame.EfficientFor time PolyBounded B ∧
   ZKPolyBudgets fun lam => (B lam).A.run (secParam := lam) (B lam).H
@@ -309,7 +280,7 @@ def EffP (time : (∀ lam, PAt HS gen n πp lam) → ℕ → ℕ) (B : ∀ lam, 
 /-- The efficient families of knowledge-soundness adversaries of `ZKP_cmz.is`: the
 supplied running time `time` is polynomially bounded, and the code keeps a polynomially
 bounded hash budget. -/
-def EffIs (time : (∀ lam, IsAt HS gen πis lam) → ℕ → ℕ) (B : ∀ lam, IsAt HS gen πis lam) :
+def EffIs (time : (∀ lam, IsAt Z gen lam) → ℕ → ℕ) (B : ∀ lam, IsAt Z gen lam) :
     Prop :=
   SecurityGame.EfficientFor time PolyBounded B ∧
   ∃ qH : ℕ → ℕ, PolyBounded qH ∧ ∀ lam,
@@ -356,7 +327,6 @@ theorem PolyBoundedCost.mono {b b' : ℕ → AnonCost} (hb : PolyBoundedCost b')
   refine ⟨h0.mono ?_, h1.mono ?_, h2.mono ?_, h3.mono ?_, h4.mono ?_⟩ <;> intro lam <;>
     obtain ⟨_, _, _, _, _⟩ := AnonCost.le_def.1 (h lam) <;> assumption
 
-variable {HS gen n πiu πis πp} in
 /-- The adversary of `a` keeps the budgets of `c` at the instance of `a`: `prepare` makes
 at most `c.q₁` hash queries, `respond` at most `c.q₂` on every private state and request,
 and `D` at most `c.qD` hash queries and `c.qP` `Present` queries on every state.
@@ -368,7 +338,7 @@ queries as its private state makes no hash query on any run, and it keeps no bud
 (*Checks on the budgets*). The classes ask the bounds on the runs only
 (`AnonAt.ReachBudgeted`, `BudgetedFam`); this predicate is a sufficient condition for them
 (`AnonAt.Budgeted.reachBudgeted`). -/
-def AnonAt.Budgeted {lam : ℕ} (a : AnonAt HS gen n πiu πis πp lam) (c : AnonCost) : Prop :=
+def AnonAt.Budgeted (a : AnonAt Z gen n lam) (c : AnonCost) : Prop :=
   IsQueryBoundP (a.adv.issuer.prepare (secParam := lam) (n := n lam) a.inst.H a.inst.sk
       a.inst.pp a.inst.φ a.inst.m) isHash c.q₁ ∧
     (∀ pre μ, IsQueryBoundP
@@ -377,7 +347,6 @@ def AnonAt.Budgeted {lam : ℕ} (a : AnonAt HS gen n πiu πis πp lam) (c : Ano
       (a.adv.D.run (secParam := lam) (n := n lam) a.inst.H stA) isHashIn c.qD) ∧
     (∀ stA, IsQueryBoundP (a.adv.D.run (secParam := lam) (n := n lam) a.inst.H stA) isOwn c.qP)
 
-variable {HS gen n πiu πis πp} in
 /-- The adversary of `a` keeps the budgets of `c` at the instance of `a` on every run of
 the interaction: `prepare` makes at most `c.q₁` hash queries; `respond` at most `c.q₂` at
 every private state that `prepare` can return and at every request; `D` at most `c.qD` hash
@@ -387,7 +356,7 @@ A run can return a value when some sequence of answers of the oracles, coins and
 leads to it (`support`), whatever its probability. The request ranges over every request,
 not only those of the user and of the simulator: in `A′` the proof in the request is the
 answer to a `Prove` query, and a budget counts every answer. -/
-def AnonAt.ReachBudgeted {lam : ℕ} (a : AnonAt HS gen n πiu πis πp lam) (c : AnonCost) :
+def AnonAt.ReachBudgeted (a : AnonAt Z gen n lam) (c : AnonCost) :
     Prop :=
   IsQueryBoundP (a.adv.issuer.prepare (secParam := lam) (n := n lam) a.inst.H a.inst.sk
       a.inst.pp a.inst.φ a.inst.m) isHash c.q₁ ∧
@@ -403,33 +372,35 @@ def AnonAt.ReachBudgeted {lam : ℕ} (a : AnonAt HS gen n πiu πis πp lam) (c 
       ∀ r ∈ support (a.adv.issuer.respond (secParam := lam) (n := n lam) a.inst.H pre μ),
         IsQueryBoundP (a.adv.D.run (secParam := lam) (n := n lam) a.inst.H r.2) isOwn c.qP)
 
-variable {HS gen n πiu πis πp} in
 /-- The budgets at every state give the budgets on every run. -/
-theorem AnonAt.Budgeted.reachBudgeted {lam : ℕ} {a : AnonAt HS gen n πiu πis πp lam}
+theorem AnonAt.Budgeted.reachBudgeted {a : AnonAt Z gen n lam}
     {c : AnonCost} (h : a.Budgeted c) : a.ReachBudgeted c :=
   ⟨h.1, fun pre _ μ => h.2.1 pre μ, fun _ _ _ r _ => h.2.2.1 r.2, fun _ _ _ r _ => h.2.2.2 r.2⟩
 
 /-- The family `A` keeps, at every security parameter and at its own instance, the
 budgets of the cost `cost` of its adversary family on the runs of the interaction
 (`AnonAt.ReachBudgeted`). -/
-def BudgetedFam (cost : (∀ lam, AdvAt HS gen πiu πis πp lam) → ℕ → AnonCost)
-    (A : ∀ lam, AnonAt HS gen n πiu πis πp lam) : Prop :=
+def BudgetedFam (cost : (∀ lam, AdvAt Z gen lam) → ℕ → AnonCost)
+    (A : ∀ lam, AnonAt Z gen n lam) : Prop :=
   ∀ lam, (A lam).ReachBudgeted (cost (fun l => (A l).adv) lam)
 
 /-- The efficient families of anonymity adversaries with their instances: the supplied
 cost `cost` of the adversary family is polynomially bounded, and the family keeps its
 budgets at its instances. The cost reads the adversaries only, not the instances. -/
-def EffAnon (cost : (∀ lam, AdvAt HS gen πiu πis πp lam) → ℕ → AnonCost)
-    (A : ∀ lam, AnonAt HS gen n πiu πis πp lam) : Prop :=
+def EffAnon (cost : (∀ lam, AdvAt Z gen lam) → ℕ → AnonCost)
+    (A : ∀ lam, AnonAt Z gen n lam) : Prop :=
   SecurityGame.EfficientFor cost PolyBoundedCost (fun lam => (A lam).adv) ∧
-    BudgetedFam HS gen n πiu πis πp cost A
+    BudgetedFam cost A
+
+end EfficiencyClasses
 
 /-! ## Running-time transforms
 
 Each table computes a proposed bound from a source cost and the parameters of the
 reduction. Lean checks monotonicity and preservation of polynomial bounds given polynomial
 inputs (`CostClasses.lean`). The caller supplies the times and proves the inequalities
-`htIu`, `htP` and `htIs` between those numbers and the tables. Nothing checks a time against
+`htIu`, `htP` and `htIs` between those numbers and the tables, the fields of
+`μCMZSuppliedTimes.ReductionsBounded`. Nothing checks a time against
 the execution of a program. Lean derives the external query bounds from the code and the
 source and primitive budgets (`Budgets.lean`).
 
@@ -569,6 +540,99 @@ The section *Running-time transforms* lists the slack. -/
 def anonIsRedTime (tSimIu tProveIs tRegion : ℕ → ℕ) (lam : ℕ) (c : AnonCost) : ℕ :=
   c.time + (anonCommitTime n lam + tSimIu lam) + (1 + tProveIs lam) +
     (c.q₁ + c.q₂) * (tRegion lam + 1)
+
+/-! ## The supplied costs
+
+The costed theorems take two records of supplied numbers, and each has the records of what is
+assumed of it.
+- `μCMZPrimitiveCosts`: the costs of the algorithms that the reductions run, with polynomial
+  bounds (`μCMZPrimitiveCosts.PolyBounded`) and with the hash budgets that the code of the
+  proof systems keeps (`μCMZPrimitiveCosts.BoundsHashQueries`).
+- `μCMZSuppliedTimes`: the costs of the adversary families, with the inequalities between
+  the times of the reductions and their tables (`μCMZSuppliedTimes.ReductionsBounded`). -/
+
+/-- The supplied costs of the algorithms that the reductions run, as functions of the security
+parameter: two hash budgets and six running times. Nothing ties a running time to the code. -/
+structure μCMZPrimitiveCosts where
+  /-- The hash budget of one run of `πp.prove`. -/
+  kp : ℕ → ℕ
+  /-- The hash budget of one run of `πis.verify`. -/
+  kv : ℕ → ℕ
+  /-- The running time of `πp.prove`. -/
+  tProveP : ℕ → ℕ
+  /-- The running time of `πis.verify`. -/
+  tVerifyIs : ℕ → ℕ
+  /-- The running time of the simulator of `ZKP_cmz.iu`. -/
+  tSimIu : ℕ → ℕ
+  /-- The running time of the prover behind `defaultRisProof`. -/
+  tProveIs : ℕ → ℕ
+  /-- The running time of one evaluation of a predicate. -/
+  tPred : ℕ → ℕ
+  /-- The running time of one test of the region of the simulator of `ZKP_cmz.iu`. -/
+  tRegion : ℕ → ℕ
+
+/-- Every component of the primitive costs `c` is polynomially bounded. -/
+structure μCMZPrimitiveCosts.PolyBounded (c : μCMZPrimitiveCosts) : Prop where
+  /-- `kp` is polynomially bounded. -/
+  kp : Framework.PolyBounded c.kp
+  /-- `kv` is polynomially bounded. -/
+  kv : Framework.PolyBounded c.kv
+  /-- `tProveP` is polynomially bounded. -/
+  tProveP : Framework.PolyBounded c.tProveP
+  /-- `tVerifyIs` is polynomially bounded. -/
+  tVerifyIs : Framework.PolyBounded c.tVerifyIs
+  /-- `tSimIu` is polynomially bounded. -/
+  tSimIu : Framework.PolyBounded c.tSimIu
+  /-- `tProveIs` is polynomially bounded. -/
+  tProveIs : Framework.PolyBounded c.tProveIs
+  /-- `tPred` is polynomially bounded. -/
+  tPred : Framework.PolyBounded c.tPred
+  /-- `tRegion` is polynomially bounded. -/
+  tRegion : Framework.PolyBounded c.tRegion
+
+/-- The code of the proof systems `Z` keeps the hash budgets of `c` at `n` attributes, at every
+security parameter, every crs, `0` included, and every input. -/
+structure μCMZPrimitiveCosts.BoundsHashQueries (c : μCMZPrimitiveCosts) : Prop where
+  /-- One run of `πp.prove` makes at most `kp` hash queries. -/
+  hkp_prove : ∀ lam H x w,
+    IsQueryBoundP (((Z lam).p (n lam)).prove H x w) isHash (c.kp lam)
+  /-- One run of `πis.verify` makes at most `kv` hash queries. -/
+  hkv_verify : ∀ lam H x π, IsQueryBoundP ((Z lam).is.verify H x π) isHash (c.kv lam)
+
+/-- The supplied costs of the anonymity adversaries and the supplied running times of the
+adversaries of the three proof systems, each a function of the whole family. Nothing ties them
+to the code. -/
+structure μCMZSuppliedTimes where
+  /-- The cost of a family of anonymity adversaries, without its instances. -/
+  cost : (∀ lam, AdvAt Z gen lam) → ℕ → AnonCost
+  /-- The running time of a family of zero-knowledge adversaries of `ZKP_cmz.iu`. -/
+  timeIu : (∀ lam, IuAt Z gen n lam) → ℕ → ℕ
+  /-- The running time of a family of zero-knowledge adversaries of `ZKP_cmz.p`. -/
+  timeP : (∀ lam, PAt Z gen n lam) → ℕ → ℕ
+  /-- The running time of a family of knowledge-soundness adversaries of `ZKP_cmz.is`. -/
+  timeIs : (∀ lam, IsAt Z gen lam) → ℕ → ℕ
+
+variable {Z gen n} in
+/-- The supplied running time of each reduction is at most its table at the primitive costs `c`,
+for every efficient family (`EffAnon`) whose instances are in the class `Inst`. `Piu` is the
+region of the simulator of `ZKP_cmz.iu`, which `D′` and `A″` use. These are inequalities
+between supplied numbers, and nothing checks them against the code. -/
+structure μCMZSuppliedTimes.ReductionsBounded (T : μCMZSuppliedTimes Z gen n)
+    (c : μCMZPrimitiveCosts) (Piu : ∀ lam, Region (HS lam))
+    (Inst : (∀ lam, InstAt (F := F) gen n lam) → Prop) : Prop where
+  /-- The time of `A′` is at most `anonIuRedTime`. -/
+  htIu : ∀ A, EffAnon T.cost A → Inst (fun l => (A l).inst) → ∀ lam,
+    T.timeIu (anonIuRedFam A) lam ≤
+      anonIuRedTime n c.tVerifyIs c.tProveP c.tPred lam (T.cost (fun l => (A l).adv) lam)
+  /-- The time of `D′` is at most `anonPRedTime`. -/
+  htP : ∀ A, EffAnon T.cost A → Inst (fun l => (A l).inst) → ∀ lam,
+    T.timeP (anonPRedFam Piu A) lam ≤
+      anonPRedTime n c.kv c.tVerifyIs c.tSimIu c.tPred c.tRegion lam
+        (T.cost (fun l => (A l).adv) lam)
+  /-- The time of `A″` is at most `anonIsRedTime`. -/
+  htIs : ∀ A, EffAnon T.cost A → Inst (fun l => (A l).inst) → ∀ lam,
+    T.timeIs (anonIsRedFam Piu A) lam ≤
+      anonIsRedTime n c.tSimIu c.tProveIs c.tRegion lam (T.cost (fun l => (A l).adv) lam)
 
 /-! ## Steps, carriers and predicates
 
@@ -757,22 +821,22 @@ private theorem not_polyBounded_two_pow : ¬ PolyBounded (fun lam => 2 ^ lam) :=
 
 /-- A running time without a polynomial bound empties the class: with the running time
 `2 ^ lam` at every family, no family is in `EffAnon`, whatever its code and its budgets. -/
-example (q₁ q₂ qD qP : ℕ) (A : ∀ lam, AnonAt HS gen n πiu πis πp lam) :
-    ¬ EffAnon HS gen n πiu πis πp (fun _ lam => ⟨2 ^ lam, q₁, q₂, qD, qP⟩) A := by
+example (q₁ q₂ qD qP : ℕ) (A : ∀ lam, AnonAt Z gen n lam) :
+    ¬ EffAnon (fun _ lam => ⟨2 ^ lam, q₁, q₂, qD, qP⟩) A := by
   rintro ⟨⟨b, ⟨hb, -⟩, hle⟩, -⟩
   exact not_polyBounded_two_pow (hb.mono fun lam => (hle lam).1)
 
 /-- A constant cost excludes no family by its running time: membership in `EffAnon` is
 then budget compliance alone, whatever the family computes. -/
-example (c : AnonCost) (A : ∀ lam, AnonAt HS gen n πiu πis πp lam) :
-    EffAnon HS gen n πiu πis πp (fun _ _ => c) A ↔ ∀ lam, (A lam).ReachBudgeted c :=
+example (c : AnonCost) (A : ∀ lam, AnonAt Z gen n lam) :
+    EffAnon (fun _ _ => c) A ↔ ∀ lam, (A lam).ReachBudgeted c :=
   ⟨fun h => h.2, fun h => ⟨⟨fun _ => c, ⟨.const _, .const _, .const _, .const _, .const _⟩,
     fun _ => le_rfl⟩, h⟩⟩
 
 /-- No running time relaxes the budgets: a family of `EffAnon` keeps, at its instances,
 the budgets of a family of costs with five polynomially bounded components. -/
-example (cost : (∀ lam, AdvAt HS gen πiu πis πp lam) → ℕ → AnonCost)
-    (A : ∀ lam, AnonAt HS gen n πiu πis πp lam) (h : EffAnon HS gen n πiu πis πp cost A) :
+example (cost : (∀ lam, AdvAt Z gen lam) → ℕ → AnonCost)
+    (A : ∀ lam, AnonAt Z gen n lam) (h : EffAnon cost A) :
     ∃ b : ℕ → AnonCost, PolyBoundedCost b ∧ ∀ lam, (A lam).ReachBudgeted (b lam) := by
   obtain ⟨⟨b, hb, hle⟩, hbud⟩ := h
   refine ⟨b, hb, fun lam => ?_⟩
@@ -820,11 +884,11 @@ every state, the pair keeps the budgets of no cost. So the classes, which ask th
 the runs (`BudgetedFam`), do not exclude it, and `AnonAt.Budgeted` would. -/
 example (lam : ℕ) (d : (HS lam).Dom) (inst : InstAt (F := F) gen n lam)
     (D : AnonDistinguisher (HS lam)
-      (μCMZCredentialSyntax (F lam) (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam))
+      ((Z lam).credential (gen lam))
       (fun _ => Unit))
-    (μ : (μCMZCredentialSyntax (F lam) (HS lam) (gen lam) (πiu lam) (πis lam) (πp lam)).IssueMsg
+    (μ : ((Z lam).credential (gen lam)).IssueMsg
       (secParam := lam) (n := n lam) inst.H) (c : AnonCost) :
-    let a : AnonAt HS gen n πiu πis πp lam := ⟨inst,
+    let a : AnonAt Z gen n lam := ⟨inst,
       ⟨{ Pre := fun _ => ℕ, StA := fun _ => Unit, prepare := fun _ _ _ _ _ => pure 0,
          respond := fun _ pre _ => do hashQueries d pre; pure (none, ()) }, D⟩⟩
     (a.ReachBudgeted { c with q₁ := 0, q₂ := 0 } ↔
@@ -929,15 +993,15 @@ paired family. Fix `B` of polynomial cost (`hB`) with reachable budgets at every
 chosen `m` at each parameter. Among these, some predicate needs at least
 `card (F lam) ^ n lam - 1` bits. The same lower bound follows for the table of `B`. -/
 example (tVerifyIs tProveP tPred : ℕ → ℕ)
-    (cost : (∀ lam, AdvAt HS gen πiu πis πp lam) → ℕ → AnonCost)
-    (timeIu : (∀ lam, IuAt HS gen n πiu lam) → ℕ → ℕ)
-    (htIu : ∀ A, EffAnon HS gen n πiu πis πp cost A → ∀ lam,
+    (cost : (∀ lam, AdvAt Z gen lam) → ℕ → AnonCost)
+    (timeIu : (∀ lam, IuAt Z gen n lam) → ℕ → ℕ)
+    (htIu : ∀ A, EffAnon cost A → ∀ lam,
       timeIu (anonIuRedFam A) lam ≤
         anonIuRedTime n tVerifyIs tProveP tPred lam (cost (fun l => (A l).adv) lam))
     (enc : ∀ lam, Policy (F lam) (n lam) → List Bool) (henc : ∀ lam, Function.Injective (enc lam))
-    (hlen : ∀ (A : ∀ lam, AnonAt HS gen n πiu πis πp lam) (lam : ℕ),
+    (hlen : ∀ (A : ∀ lam, AnonAt Z gen n lam) (lam : ℕ),
       (enc lam (A lam).inst.φ).length ≤ timeIu (anonIuRedFam A) lam)
-    (B : ∀ lam, AdvAt HS gen πiu πis πp lam)
+    (B : ∀ lam, AdvAt Z gen lam)
     (hB : SecurityGame.EfficientFor cost PolyBoundedCost B)
     (hBud : ∀ lam (i : InstAt (F := F) gen n lam),
       (AnonAt.mk i (B lam)).ReachBudgeted (cost B lam))
@@ -947,7 +1011,7 @@ example (tVerifyIs tProveP tPred : ℕ → ℕ)
   -- at every security parameter, a predicate with a long description that holds at `m`
   choose φ hφ hlong using fun l =>
     exists_le_length_of_injective_of_holds (enc l) (henc l) (inst l).m
-  let A : ∀ lam, AnonAt HS gen n πiu πis πp lam :=
+  let A : ∀ lam, AnonAt Z gen n lam :=
     fun l => ⟨{ inst l with φ := φ l, hφ := hφ l }, B l⟩
   exact (hlong lam).trans ((hlen A lam).trans (htIu A ⟨hB, fun l => hBud l _⟩ lam))
 
@@ -958,14 +1022,14 @@ at each `lam`, adding `L` to `tVerifyIs` suffices for `htIu` because the table c
 if both summands are (`PolyBounded.add`). This calculation supplies no encoding,
 evaluation algorithm or measurement of running time. -/
 example (tVerifyIs tProveP tPred L : ℕ → ℕ)
-    (cost : (∀ lam, AdvAt HS gen πiu πis πp lam) → ℕ → AnonCost)
-    (timeIu : (∀ lam, IuAt HS gen n πiu lam) → ℕ → ℕ)
+    (cost : (∀ lam, AdvAt Z gen lam) → ℕ → AnonCost)
+    (timeIu : (∀ lam, IuAt Z gen n lam) → ℕ → ℕ)
     (size : ∀ lam, Policy (F lam) (n lam) → ℕ)
-    (hcharge : ∀ (A : ∀ lam, AnonAt HS gen n πiu πis πp lam) (lam : ℕ),
+    (hcharge : ∀ (A : ∀ lam, AnonAt Z gen n lam) (lam : ℕ),
       timeIu (anonIuRedFam A) lam ≤
         anonIuRedTime n tVerifyIs tProveP tPred lam (cost (fun l => (A l).adv) lam) +
           size lam (A lam).inst.φ) :
-    ∀ A, EffAnon HS gen n πiu πis πp cost A → (∀ lam, size lam (A lam).inst.φ ≤ L lam) →
+    ∀ A, EffAnon cost A → (∀ lam, size lam (A lam).inst.φ ≤ L lam) →
       ∀ lam, timeIu (anonIuRedFam A) lam ≤
         anonIuRedTime n (fun l => tVerifyIs l + L l) tProveP tPred lam
           (cost (fun l => (A l).adv) lam) := by

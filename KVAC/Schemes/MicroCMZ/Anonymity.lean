@@ -61,9 +61,10 @@ extractor.
 the oracle table. `toKSND` makes it a `KSNDExtractor`, so the printed
 `Adv^ksnd` applies to it.
 
-**What the theorem asks of the extractor.** The extractor `extIs` is an
-argument of the theorem. `μCMZAnonSimulator` runs this `extIs`, and the
-knowledge-soundness term of the bound is `Adv^ksnd` of this `extIs`. §3.3 asks
+**What the theorem asks of the extractor.** The extractor `extIs` is a
+field of `μCMZProofSystems`, the record of proof systems that the theorem takes.
+`μCMZAnonSimulator` runs this `extIs`, and the knowledge-soundness term of the
+bound is `Adv^ksnd` of this `extIs`. §3.3 asks
 that "there exists an extractor". That some extractor of `ZKP_cmz.is` has a
 negligible advantage says nothing about `extIs`: the extractor that returns
 `none` loses whenever the verifier accepts. A user of the theorem owes
@@ -150,36 +151,38 @@ the theorem, with the same prover and the same simulator (`zkAdv_riuNIZKP_eq`
 and `zkAdv_rpNIZKP_eq` in `Anonymity/RelationInclusion`).
 
 **Formalized.** `μCMZ_anonymity` states what the printed proof proves. It adds
-the part of the condition that the proof uses as explicit arguments, which a user
-of the theorem must supply for this argument. The
-arguments are the Remark's
+the part of the condition that the proof uses as the hypothesis `hsep`, the record
+`μCMZProofSystems.SeparatedAt` over three regions, which a user of the theorem must
+supply for this argument. The fields of the record, listed below, are
+the Remark's
 "different setup strings (or random oracles)" within one oracle, the mechanism
 the Remark names and not its requirement that simulated proofs "cannot be
 turned into proofs" of the other relation, which has no formal counterpart.
 For the intended instantiation, the Fiat–Shamir Schnorr proofs, no call site
 discharges them until the compiled Σ-protocols of issue #3 exist, so Theorem
-5.3 and Theorem 1 carry them as well. The arguments can be met by other proof
+5.3 and Theorem 1 carry them as well. The fields can be met by other proof
 systems: a prover, verifier, simulator or extractor that reads and writes no
 entry of the table, one that returns a constant for instance, is confined to
 every region (`Region.confined_pure`, `TraceExtractor.choose_confinedTo`), the
 empty one included, and the empty region is disjoint from every region. Such a
-system is not the one of the paper, and meeting the arguments says nothing
+system is not the one of the paper, and meeting the fields says nothing
 about the three security premises.
 
-Each argument is asked at the credential crs `H` of the statement, the
-only crs that the setup `pure H` of the views returns:
+Each field is asked at the credential crs `H` of the statement, the
+only crs that the setup `pure H` of the views returns. The regions and the
+fields are:
 
 - `Piu`, `Pis` and `Pp`, three regions of the hash domain, one per proof
   system.
-- `hiuSim`, the simulator of `ZKP_cmz.iu` is confined to `Piu`
+- `iu_sim`, the simulator of `ZKP_cmz.iu` is confined to `Piu`
   (`Region.Confined`): its run from a table equals its run from the restriction
   of the table to `Piu`, with the entries outside `Piu` merged back.
-- `hisVerify`, the verifier of `ZKP_cmz.is` is confined to `Pis`, and `hext`,
+- `is_verify`, the verifier of `ZKP_cmz.is` is confined to `Pis`, and `is_ext`,
   the extractor of `ZKP_cmz.is` is the same computation on a table as on its
   restriction to `Pis`.
-- `hpProve` and `hpSim`, the prover and the simulator of `ZKP_cmz.p` are
+- `p_prove` and `p_sim`, the prover and the simulator of `ZKP_cmz.p` are
   confined to `Pp`.
-- `hiu_is` and `hiu_p`, the region of `ZKP_cmz.iu` is disjoint from the two
+- `iu_is` and `iu_p`, the region of `ZKP_cmz.iu` is disjoint from the two
   others.
 
 These are the part of hypothesis 3 of the corrected statement of Theorem 5.8
@@ -192,9 +195,9 @@ constrains the result and the final table, so an algorithm may read outside
 its region and discard the answer. `μCMZ_anonymity_of_regionsAt` proves the
 same bound under this weaker condition.
 
-**What the proof uses.** Hybrid H2 uses `hiuSim`, `hpProve`, `hpSim` and
-`hiu_p`, through `zkSimAdv_eq_zkAdv_of_confined`. Hybrid H3 uses `hiuSim`,
-`hisVerify`, `hext` and `hiu_is`, through `ksndSimAdv_le_ksndAdv_of_confined`.
+**What the proof uses.** Hybrid H2 uses `iu_sim`, `p_prove`, `p_sim` and
+`iu_p`, through `zkSimAdv_eq_zkAdv_of_confined`. Hybrid H3 uses `iu_sim`,
+`is_verify`, `is_ext` and `iu_is`, through `ksndSimAdv_le_ksndAdv_of_confined`.
 The statement asks nothing more than these: nothing of the prover or the
 verifier of `ZKP_cmz.iu`, of the prover of `ZKP_cmz.is` or of the verifier of
 `ZKP_cmz.p`, and nothing of `Pis` against `Pp`, all of which hypothesis 3 asks,
@@ -214,15 +217,15 @@ presentation, so `Pis` and `Pp` may be one region disjoint from
 `Piu`. The setup of each view makes no oracle query, so nothing is asked of it,
 as convention 4 of the corrected statement says. The Remark's remedy of an
 oracle for each proof type, three confined systems on pairwise disjoint regions,
-implies the arguments.
+implies the fields.
 
 **At the credential crs.** The statements over the security parameter ask the
-arguments at every nonzero crs `H`, the crs of an instance, and each argument is
+fields at every nonzero crs `H`, the crs of an instance, and each field is
 asked of the algorithms run at that `H` only. The games of the bound run them
 nowhere else: setup returns `H`, and the lemmas of `Core/NIZKP/Composition` ask
 confinement at the crs in the support of setup only. A proof system whose prover
 writes outside its region at the crs `0` only, or at one `H'` only, meets
-`hpProve` at every other `H`. The proof-system crs of the views is empty, and
+`p_prove` at every other `H`. The proof-system crs of the views is empty, and
 `H` serves as both crs; hypothesis 1 of the corrected statement allows a
 proof-system crs that setup samples after `H`, which the views do not cover. The
 regions depend only on the security parameter. Allowing them to depend
@@ -244,8 +247,8 @@ vector sizes.
 **The lemma.** `ksndSimAdv_le_ksndAdv_of_confined` is the Remark's assertion
 for one extraction. Its hypotheses are the part of the condition that hybrid H3
 uses, at the crs that setup returns: the simulator of `ZKP_cmz.iu` confined to
-`Piu` (`hiuSim`), the verifier of `ZKP_cmz.is` and its extractor confined to
-`Pis` (`hisVerify`, `hext`), and `Piu` disjoint from `Pis` (`hiu_is`). Its
+`Piu` (`iu_sim`), the verifier of `ZKP_cmz.is` and its extractor confined to
+`Pis` (`is_verify`, `is_ext`), and `Piu` disjoint from `Pis` (`iu_is`). Its
 companion `ksndSimAdv_le_ksndAdv_of_domainSeparated` asks the same at every crs,
 through the record `DomainSeparated`. The instance fact for the Fiat–Shamir
 Σ-protocols belongs to issue #3.
@@ -337,6 +340,32 @@ set_option autoImplicit false
 
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [SampleableType F]
 variable {G : Type} [DecidableEq G] [SampleableGroup F G]
+/-! ## Instances of Theorem 5.8 -/
+
+/-- An instance of the quantifier prefix of Definition 4.4 for μCMZ with `n`
+attributes: a crs `H ≠ 0`, keys in the support of key generation, an attribute
+vector `m` and a predicate `φ` with `φ(m) = 1`. Unlike the framework's
+`AnonInstance` it holds no random-oracle table: setup and key generation of μCMZ
+make no oracle query, so the games start from the empty one (departure 7). -/
+structure μCMZInstance (F : Type) [Field F] [Fintype F] [DecidableEq F] [SampleableType F]
+    {G : Type} [DecidableEq G] [SampleableGroup F G] (gen : G) (n : ℕ) where
+  /-- The credential crs. -/
+  H : G
+  /-- The crs is nonzero. -/
+  hH : H ≠ 0
+  /-- The secret key. -/
+  sk : Key F n
+  /-- The public parameters. -/
+  pp : Params G n
+  /-- `(sk, pp) ∈ [K(H)]`. -/
+  hkeys : (sk, pp) ∈ support (keygen (F := F) (n := n) H gen)
+  /-- The attribute vector. -/
+  m : Fin n → F
+  /-- The predicate. -/
+  φ : Policy F n
+  /-- `φ(m) = 1`. -/
+  hφ : φ m = true
+
 variable (HS : HashSpec) (gen : G)
 
 /-! ## The proof systems as §3.3 objects
@@ -464,7 +493,7 @@ when it produces `π_is` in hybrid H3, where the lemma
 
 /-- The simulator of `ZKP_cmz.iu` as the simulation oracle with respect to
 `ZKP_cmz.is`, the oracle the issuer holds when it produces `π_is` in hybrid H3.
-The simulator is the §3.3 object of `riuNIZKP` at the crs `H`, the one `hiuSim`
+The simulator is the §3.3 object of `riuNIZKP` at the crs `H`, the one `iu_sim`
 confines at the crs `H` in the theorem. -/
 def riuSimulationOracle (n : ℕ) (H : G)
     (simIu : ZKSimulator HS (riuNIZKP HS gen H (πiu n))) :
@@ -551,5 +580,71 @@ noncomputable def μCMZAnonSimulator (simIu : ∀ n, RiuSimulator HS (πiu n))
     let Z := x₀ • U' + u' • pp.2.1 + (∑ i, γ i • pp.2.2 i) - CV
     let π ← simP n H (U', pp.2.2, C, Z, φ')
     pure (U', CV, C, π)
+
+/-! ## The proof systems of Theorem 5.8 -/
+
+/-- The three proof systems of μCMZ, with the simulators and the extractor that
+`μCMZAnonSimulator` runs. The record holds algorithms only and says nothing about
+their security. -/
+structure μCMZProofSystems (HS : HashSpec) (G F : Type) [Field F] [Fintype F] [DecidableEq F]
+    [SampleableType F] [DecidableEq G] [SampleableGroup F G] where
+  /-- `ZKP_cmz.iu`, the proof system of the user's issuance proof. -/
+  iu : ∀ n, RiuProofSystem HS G F n
+  /-- `ZKP_cmz.is`, the proof system of the server's issuance proof. -/
+  is : RisProofSystem HS G F
+  /-- `ZKP_cmz.p`, the proof system of the presentation proof. -/
+  p : ∀ n, RpProofSystem HS G F n
+  /-- The zero-knowledge simulator of `ZKP_cmz.iu`. -/
+  simIu : ∀ n, RiuSimulator HS (iu n)
+  /-- The zero-knowledge simulator of `ZKP_cmz.p`. -/
+  simP : ∀ n, RpSimulator HS (p n)
+  /-- The trace extractor of `ZKP_cmz.is`. -/
+  extIs : RisExtractor HS is
+
+section Advantages
+
+variable {HS}
+
+/-! ## The advantages of Theorem 5.8
+
+The left-hand side of Theorem 5.8 and the three terms of its bound, which the games
+over families of `Anonymity/Cost.lean` also take. They are
+abbreviations, so they unfold in proofs. -/
+
+/-- The credential system μCMZ of Figure 9 over the proof systems `Z`. -/
+noncomputable abbrev μCMZProofSystems.credential (Z : μCMZProofSystems HS G F) (gen : G) :=
+  μCMZCredentialSyntax F HS gen Z.iu Z.is Z.p
+
+/-- `Adv^anon_{μCMZ,A,D}` of Definition 4.4 (O24 §4.3, p. 30) at the instance `I`,
+with respect to the simulator `μCMZAnonSimulator` over `Z`, with the games started
+from the empty random-oracle table. -/
+noncomputable abbrev μCMZProofSystems.anonAdv (Z : μCMZProofSystems HS G F) {gen : G} {n : ℕ}
+    (I : μCMZInstance F gen n) (issuer : AnonIssuer HS (Z.credential gen))
+    (D : AnonDistinguisher HS (Z.credential gen) issuer.StA) (secParam : ℕ) : ℝ :=
+  AnonAdv HS (Z.credential gen) issuer D
+    (μCMZAnonSimulator HS gen Z.iu Z.is Z.p Z.simIu Z.simP Z.extIs)
+    (secParam := secParam) (n := n) I.H I.sk I.pp I.m I.φ ∅
+
+/-- `Adv^zk_{ZKP_cmz.iu,A}` (O24 §5.4, p. 40) at the crs `H`, with respect to the
+simulator `sim`, for `R_cmz.iu` exactly. -/
+noncomputable abbrev riuZKAdv {gen H : G} {n : ℕ} {π : RiuProofSystem HS G F n}
+    (A : ZKAdversary HS (riuNIZKP HS gen H π)) (sim : RiuSimulator HS π) (secParam : ℕ) : ℝ :=
+  ZKAdv HS (riuNIZKP HS gen H π) (riuDecRel HS gen H π) A (riuSimToZK HS gen H π sim) secParam
+
+/-- `Adv^zk_{ZKP_cmz.p,A}` (O24 §5.4, p. 40) at the crs `H`, with respect to the
+simulator `sim`, for `R_cmz.p` exactly. -/
+noncomputable abbrev rpZKAdv {gen H : G} {n : ℕ} {π : RpProofSystem HS G F n}
+    (A : ZKAdversary HS (rpNIZKP HS gen H π)) (sim : RpSimulator HS π) (secParam : ℕ) : ℝ :=
+  ZKAdv HS (rpNIZKP HS gen H π) (rpDecRel HS gen H π) A (rpSimToZK HS gen H π sim) secParam
+
+/-- `Adv^ksnd_{ZKP_cmz.is,A}` (O24 §5.4, p. 40) at the crs `H`, with respect to the
+trace extractor `ext`, for `R_cmz.is` exactly. -/
+noncomputable abbrev risKSNDAdv {gen H : G} {π : RisProofSystem HS G F}
+    (A : KSNDAdversary HS (risNIZKP HS gen H π)) (ext : RisExtractor HS π) (secParam : ℕ) :
+    ENNReal :=
+  KSNDAdv HS (risNIZKP HS gen H π) (TraceExtractor.toKSND (risExtToTrace HS gen H π ext)) A
+    (risDecRel HS gen H π) secParam
+
+end Advantages
 
 end KVAC.Schemes.MicroCMZ

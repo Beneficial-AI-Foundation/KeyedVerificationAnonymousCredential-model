@@ -16,8 +16,10 @@ The file holds the statement of O24 Theorem 5.8, with the reductions of
 `Anonymity/Reductions.lean` in its bound. The simulator, the proof systems and
 the departures from the printed text are in `Anonymity.lean`.
 
-- `μCMZ_anonymity`. The theorem, with the confinement hypotheses that the proof
-  uses, at the credential crs `H`.
+- `μCMZProofSystems.SeparatedAt`. The confinement and disjointness hypotheses that
+  the proof uses, at the credential crs `H`. The records of the proof systems and of
+  the instance, and the advantages of the statement, are in `Anonymity.lean`.
+- `μCMZ_anonymity`. The theorem.
 - `μCMZRegionsAt` and `μCMZ_anonymity_of_regionsAt`. Hypothesis 3 of the
   corrected statement of Theorem 5.8 (issue #274, 14 Dec 2026) at the credential
   crs `H`, in the form of `Region.Confined`: a condition on what each algorithm
@@ -33,9 +35,46 @@ set_option autoImplicit false
 
 variable {F : Type} [Field F] [Fintype F] [DecidableEq F] [SampleableType F]
 variable {G : Type} [DecidableEq G] [SampleableGroup F G]
-variable (HS : HashSpec) (gen : G)
-variable (πiu : ∀ n, RiuProofSystem HS G F n) (πis : RisProofSystem HS G F)
-  (πp : ∀ n, RpProofSystem HS G F n)
+variable {gen : G} (hgen : gen ≠ 0)
+
+-- every theorem of this file takes `hgen`
+include hgen
+
+/-! ## The hypothesis of the statement
+
+Theorem 5.8 speaks of three things, and each has a record: the proof systems with
+their simulators and extractor (`μCMZProofSystems`) and the instance at which the
+advantage is taken (`μCMZInstance`), both in `Anonymity.lean` with the advantages of
+the statement, and the condition of Remark 5.9 (`μCMZProofSystems.SeparatedAt`). The
+issuer adversary `A` and the distinguisher `D` stay separate arguments, as in
+Definition 4.4. -/
+
+/-- The part of the condition of Remark 5.9 that the proof of Theorem 5.8 uses, at
+the credential crs `H` and for `n` attributes: each algorithm that hybrids H2 and
+H3 run beside another proof system is confined to the region of its own system,
+and `Piu` is disjoint from `Pis` and from `Pp`. Departure 4 of `Anonymity.lean`
+says why each field is needed and why nothing else is asked. The fields have the
+names that they have in `μCMZRegionsAt`, which asks more. -/
+structure μCMZProofSystems.SeparatedAt {HS : HashSpec}
+    (Z : μCMZProofSystems HS G F) (n : ℕ) (H : G) (Piu Pis Pp : Region HS) : Prop where
+  /-- The regions of `ZKP_cmz.iu` and `ZKP_cmz.is` are disjoint. -/
+  iu_is : Piu.Disjoint Pis
+  /-- The regions of `ZKP_cmz.iu` and `ZKP_cmz.p` are disjoint. -/
+  iu_p : Piu.Disjoint Pp
+  /-- The simulator of `ZKP_cmz.iu` is confined to `Piu`. -/
+  iu_sim : ∀ x : RiuStmt G F n, Piu.Confined (Z.simIu n H x)
+  /-- The verifier of `ZKP_cmz.is` is confined to `Pis`. -/
+  is_verify : ∀ (x : RisStmt G) (π : Z.is.Proof),
+    Pis.Confined (simulateQ (zkROImpl HS) (Z.is.verify H x π))
+  /-- The extractor of `ZKP_cmz.is` is the same computation on a table as on its restriction
+  to `Pis`. -/
+  is_ext : ∀ (x : RisStmt G) (π : Z.is.Proof) (c : HS.Cache),
+    Z.extIs H x π c = Z.extIs H x π (Pis.restrict c)
+  /-- The prover of `ZKP_cmz.p` is confined to `Pp`. -/
+  p_prove : ∀ (x : RpStmt G F n) (w : RpWitness F n),
+    Pp.Confined (simulateQ (zkROImpl HS) ((Z.p n).prove H x w))
+  /-- The simulator of `ZKP_cmz.p` is confined to `Pp`. -/
+  p_sim : ∀ x : RpStmt G F n, Pp.Confined (Z.simP n H x)
 
 /-! ## Theorem 5.8
 
@@ -45,9 +84,9 @@ departures 4 to 7 of the module docstring of `Anonymity.lean`. Item A2.7 of
 printed in the bound of H2, which simulates `π_p`. Item A4.1 records the
 `Adv^simex` of Theorem 1 (§1, p. 4) against the `Adv^ksnd` of Theorem 5.8. -/
 
-/-- **O24 Theorem 5.8.** For `gen ≠ 0`, `H ≠ 0`, `(sk, pp) ∈ [K(H)]` and
-`φ(m) = 1`, the anonymity advantage of μCMZ from the empty random-oracle table
-with respect to `μCMZAnonSimulator` is at most the zero-knowledge advantages of
+/-- **O24 Theorem 5.8.** For `gen ≠ 0` and an instance `I`, that is `H ≠ 0`,
+`(sk, pp) ∈ [K(H)]` and `φ(m) = 1`, the anonymity advantage of μCMZ from the empty
+random-oracle table with respect to `μCMZAnonSimulator` is at most the zero-knowledge advantages of
 `ZKP_cmz.iu` and `ZKP_cmz.p` plus the knowledge-soundness advantage of
 `ZKP_cmz.is`, for the reductions `anonIuRed`, `anonPRedSim` through
 `ZKSimAdversary.toZKIn Piu`, and `anonIsRedSim` through
@@ -56,7 +95,7 @@ the region `Piu` from a table of their own and forward every other query to thei
 game. With confinement asked at every crs these are `toZK` and `toKSND` with the
 records `dsP` and `dsIs` (`ZKSimAdversary.toZK_eq_toZKIn`).
 
-The arguments `Piu` to `hiu_p` are the part of hypothesis 3 of the corrected
+The hypothesis `hsep` is the part of hypothesis 3 of the corrected
 statement (issue #274, 14 Dec 2026) that hybrids H2 and H3 use, each asked at the
 credential crs `H` only: the simulator of `ZKP_cmz.iu` in `Piu`, the verifier of
 `ZKP_cmz.is` and the extractor `extIs` in `Pis`, the prover and the simulator of
@@ -83,47 +122,28 @@ verifier of `ZKP_cmz.p`, or of `Pis` against `Pp`. The three advantages are take
 at the crs `H` of the game, for `R_cmz.iu`, `R_cmz.p` and `R_cmz.is` exactly, and
 the knowledge-soundness advantage is that of the extractor `extIs` that the
 simulator runs (departures 5, 4 and 1). -/
-theorem μCMZ_anonymity (simIu : ∀ n, RiuSimulator HS (πiu n))
-    (simP : ∀ n, RpSimulator HS (πp n)) (extIs : RisExtractor HS πis)
-    (hgen : gen ≠ 0) {secParam n : ℕ} (H : G) (hH : H ≠ 0) (sk : Key F n)
-    (pp : Params G n) (hkeys : (sk, pp) ∈ support (keygen (F := F) (n := n) H gen))
-    (m : Fin n → F) (φ : Policy F n) (hφ : φ m = true)
-    (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
-    (D : AnonDistinguisher HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer.StA)
-    (Piu Pis Pp : Region HS)
-    (hiuSim : ∀ x : RiuStmt G F n, Piu.Confined (simIu n H x))
-    (hisVerify : ∀ (x : RisStmt G) (π : πis.Proof),
-      Pis.Confined (simulateQ (zkROImpl HS) (πis.verify H x π)))
-    (hext : ∀ (x : RisStmt G) (π : πis.Proof) (c : HS.Cache),
-      extIs H x π c = extIs H x π (Pis.restrict c))
-    (hpProve : ∀ (x : RpStmt G F n) (w : RpWitness F n),
-      Pp.Confined (simulateQ (zkROImpl HS) ((πp n).prove H x w)))
-    (hpSim : ∀ x : RpStmt G F n, Pp.Confined (simP n H x))
-    (hiu_is : Piu.Disjoint Pis) (hiu_p : Piu.Disjoint Pp) :
-    AnonAdv HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer D
-        (μCMZAnonSimulator HS gen πiu πis πp simIu simP extIs)
-        (secParam := secParam) (n := n) H sk pp m φ ∅ ≤
-      ZKAdv HS (riuNIZKP HS gen H (πiu n)) (riuDecRel HS gen H (πiu n))
-          (anonIuRed HS gen πiu πis πp H sk pp m φ issuer D)
-          (riuSimToZK HS gen H (πiu n) (simIu n)) secParam
-      + ZKAdv HS (rpNIZKP HS gen H (πp n)) (rpDecRel HS gen H (πp n))
-          ((anonPRedSim HS gen πiu πis πp simIu H sk pp m φ issuer D).toZKIn Piu)
-          (rpSimToZK HS gen H (πp n) (simP n)) secParam
-      + (KSNDAdv HS (risNIZKP HS gen H πis)
-          (TraceExtractor.toKSND (risExtToTrace HS gen H πis extIs))
-          ((anonIsRedSim HS gen πiu πis πp simIu H sk pp m φ issuer).toKSNDIn Piu)
-          (risDecRel HS gen H πis) secParam).toReal := by
-  have h0 := advantage_H0_H1 HS gen πiu πis πp simIu (secParam := secParam) H sk pp m φ hφ
-    issuer D
-  have h1 := advantage_H1_H2 HS gen πiu πis πp simIu simP (secParam := secParam) H sk pp m φ
-    issuer D Piu Pp hiuSim hpProve hpSim hiu_p
-  have h2 := advantage_H2_H3 HS gen πiu πis πp simIu simP extIs (secParam := secParam) H sk pp
-    m φ issuer D Piu Pis hiuSim hisVerify hext hiu_is
-  have h3 := hybridH3_eq_anonGameSim HS gen πiu πis πp simIu simP extIs (secParam := secParam)
-    H sk pp m φ issuer D hgen hH hkeys
-  rw [← h0, ← h1]
-  refine (ProbComp.boolDistAdvantage_triangle _ _ _).trans
-    (add_le_add (ProbComp.boolDistAdvantage_triangle _ _ _) (le_of_eq_of_le ?_ h2))
+theorem μCMZ_anonymity {HS : HashSpec} (Z : μCMZProofSystems HS G F)
+    {secParam n : ℕ} (I : μCMZInstance F gen n) (issuer : AnonIssuer HS (Z.credential gen))
+    (D : AnonDistinguisher HS (Z.credential gen) issuer.StA)
+    {Piu Pis Pp : Region HS} (hsep : Z.SeparatedAt n I.H Piu Pis Pp) :
+    Z.anonAdv I issuer D secParam ≤
+      riuZKAdv (anonIuRed HS gen Z.iu Z.is Z.p I.H I.sk I.pp I.m I.φ issuer D)
+          (Z.simIu n) secParam
+      + rpZKAdv ((anonPRedSim HS gen Z.iu Z.is Z.p Z.simIu I.H I.sk I.pp I.m I.φ
+          issuer D).toZKIn Piu) (Z.simP n) secParam
+      + (risKSNDAdv ((anonIsRedSim HS gen Z.iu Z.is Z.p Z.simIu I.H I.sk I.pp I.m I.φ
+          issuer).toKSNDIn Piu) Z.extIs secParam).toReal := by
+  have h0 := advantage_H0_H1 HS gen Z.iu Z.is Z.p Z.simIu (secParam := secParam) I.H I.sk I.pp
+    I.m I.φ I.hφ issuer D
+  have h1 := advantage_H1_H2 HS gen Z.iu Z.is Z.p Z.simIu Z.simP (secParam := secParam) I.H I.sk
+    I.pp I.m I.φ issuer D Piu Pp hsep.iu_sim hsep.p_prove hsep.p_sim hsep.iu_p
+  have h2 := advantage_H2_H3 HS gen Z.iu Z.is Z.p Z.simIu Z.simP Z.extIs (secParam := secParam)
+    I.H I.sk I.pp I.m I.φ issuer D Piu Pis hsep.iu_sim hsep.is_verify hsep.is_ext hsep.iu_is
+  have h3 := hybridH3_eq_anonGameSim HS gen Z.iu Z.is Z.p Z.simIu Z.simP Z.extIs
+    (secParam := secParam) I.H I.sk I.pp I.m I.φ issuer D hgen I.hH I.hkeys
+  refine (ProbComp.boolDistAdvantage_triangle _ _ _).trans (add_le_add
+    ((ProbComp.boolDistAdvantage_triangle _ _ _).trans (add_le_add h0.le h1.le))
+    (le_of_eq_of_le ?_ h2))
   unfold ProbComp.boolDistAdvantage
   simp only [probOutput_def, h3]
 
@@ -152,73 +172,45 @@ the region that the computation undoes before it returns is not excluded. -/
 credential crs `H`, in the form of `Region.Confined`: a condition on what each algorithm
 returns and leaves in the table, not on which points it reads. The regions `Piu`, `Pis` and
 `Pp` are pairwise disjoint, and the prover, the verifier and the simulator of each proof
-system, and the extractor of `ZKP_cmz.is`, are confined to its own region. `ZKP_cmz.is` has
+system, and the extractor of `ZKP_cmz.is`, are confined to its own region. The record extends
+`μCMZProofSystems.SeparatedAt`, the part that the proof uses, with the other five fields.
+`ZKP_cmz.is` has
 no simulator and `ZKP_cmz.iu` and `ZKP_cmz.p` have no extractor here: hypothesis 1 of the
 corrected statement names `Sim_iu`, `Sim_p` and `Ext_is` only. -/
-structure μCMZRegionsAt (simIu : ∀ n, RiuSimulator HS (πiu n))
-    (simP : ∀ n, RpSimulator HS (πp n)) (extIs : RisExtractor HS πis) (n : ℕ) (H : G)
-    (Piu Pis Pp : Region HS) : Prop where
-  /-- The regions of `ZKP_cmz.iu` and `ZKP_cmz.is` are disjoint. -/
-  iu_is : Piu.Disjoint Pis
-  /-- The regions of `ZKP_cmz.iu` and `ZKP_cmz.p` are disjoint. -/
-  iu_p : Piu.Disjoint Pp
+structure μCMZRegionsAt {HS : HashSpec}
+    (Z : μCMZProofSystems HS G F) (n : ℕ) (H : G) (Piu Pis Pp : Region HS) :
+    Prop extends Z.SeparatedAt n H Piu Pis Pp where
   /-- The regions of `ZKP_cmz.is` and `ZKP_cmz.p` are disjoint. -/
   is_p : Pis.Disjoint Pp
   /-- The prover of `ZKP_cmz.iu` is confined to `Piu`. -/
   iu_prove : ∀ (x : RiuStmt G F n) (w : RiuWitness F n),
-    Piu.Confined (simulateQ (zkROImpl HS) ((πiu n).prove H x w))
+    Piu.Confined (simulateQ (zkROImpl HS) ((Z.iu n).prove H x w))
   /-- The verifier of `ZKP_cmz.iu` is confined to `Piu`. -/
-  iu_verify : ∀ (x : RiuStmt G F n) (π : (πiu n).Proof),
-    Piu.Confined (simulateQ (zkROImpl HS) ((πiu n).verify H x π))
-  /-- The simulator of `ZKP_cmz.iu` is confined to `Piu`. -/
-  iu_sim : ∀ x : RiuStmt G F n, Piu.Confined (simIu n H x)
+  iu_verify : ∀ (x : RiuStmt G F n) (π : (Z.iu n).Proof),
+    Piu.Confined (simulateQ (zkROImpl HS) ((Z.iu n).verify H x π))
   /-- The prover of `ZKP_cmz.is` is confined to `Pis`. -/
   is_prove : ∀ (x : RisStmt G) (w : RisWitness F),
-    Pis.Confined (simulateQ (zkROImpl HS) (πis.prove H x w))
-  /-- The verifier of `ZKP_cmz.is` is confined to `Pis`. -/
-  is_verify : ∀ (x : RisStmt G) (π : πis.Proof),
-    Pis.Confined (simulateQ (zkROImpl HS) (πis.verify H x π))
-  /-- The extractor of `ZKP_cmz.is` is the same computation on a table as on its restriction
-  to `Pis`. -/
-  is_ext : ∀ (x : RisStmt G) (π : πis.Proof) (c : HS.Cache),
-    extIs H x π c = extIs H x π (Pis.restrict c)
-  /-- The prover of `ZKP_cmz.p` is confined to `Pp`. -/
-  p_prove : ∀ (x : RpStmt G F n) (w : RpWitness F n),
-    Pp.Confined (simulateQ (zkROImpl HS) ((πp n).prove H x w))
+    Pis.Confined (simulateQ (zkROImpl HS) (Z.is.prove H x w))
   /-- The verifier of `ZKP_cmz.p` is confined to `Pp`. -/
-  p_verify : ∀ (x : RpStmt G F n) (π : (πp n).Proof),
-    Pp.Confined (simulateQ (zkROImpl HS) ((πp n).verify H x π))
-  /-- The simulator of `ZKP_cmz.p` is confined to `Pp`. -/
-  p_sim : ∀ x : RpStmt G F n, Pp.Confined (simP n H x)
+  p_verify : ∀ (x : RpStmt G F n) (π : (Z.p n).Proof),
+    Pp.Confined (simulateQ (zkROImpl HS) ((Z.p n).verify H x π))
 
 /-- **Theorem 5.8 under a weaker form of hypothesis 3** (issue #274, 14 Dec 2026).
 At the credential crs `H`, `μCMZRegionsAt` retains pairwise disjointness and expresses
 confinement through `Region.Confined`, a condition on the result and the final table.
 The bound follows from `μCMZ_anonymity`, which uses seven of the twelve fields of
 `μCMZRegionsAt` (five confinement fields and two disjointness fields). -/
-theorem μCMZ_anonymity_of_regionsAt (simIu : ∀ n, RiuSimulator HS (πiu n))
-    (simP : ∀ n, RpSimulator HS (πp n)) (extIs : RisExtractor HS πis)
-    (hgen : gen ≠ 0) {secParam n : ℕ} (H : G) (hH : H ≠ 0) (sk : Key F n)
-    (pp : Params G n) (hkeys : (sk, pp) ∈ support (keygen (F := F) (n := n) H gen))
-    (m : Fin n → F) (φ : Policy F n) (hφ : φ m = true)
-    (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
-    (D : AnonDistinguisher HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer.StA)
-    (Piu Pis Pp : Region HS)
-    (h3 : μCMZRegionsAt HS πiu πis πp simIu simP extIs n H Piu Pis Pp) :
-    AnonAdv HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer D
-        (μCMZAnonSimulator HS gen πiu πis πp simIu simP extIs)
-        (secParam := secParam) (n := n) H sk pp m φ ∅ ≤
-      ZKAdv HS (riuNIZKP HS gen H (πiu n)) (riuDecRel HS gen H (πiu n))
-          (anonIuRed HS gen πiu πis πp H sk pp m φ issuer D)
-          (riuSimToZK HS gen H (πiu n) (simIu n)) secParam
-      + ZKAdv HS (rpNIZKP HS gen H (πp n)) (rpDecRel HS gen H (πp n))
-          ((anonPRedSim HS gen πiu πis πp simIu H sk pp m φ issuer D).toZKIn Piu)
-          (rpSimToZK HS gen H (πp n) (simP n)) secParam
-      + (KSNDAdv HS (risNIZKP HS gen H πis)
-          (TraceExtractor.toKSND (risExtToTrace HS gen H πis extIs))
-          ((anonIsRedSim HS gen πiu πis πp simIu H sk pp m φ issuer).toKSNDIn Piu)
-          (risDecRel HS gen H πis) secParam).toReal :=
-  μCMZ_anonymity HS gen πiu πis πp simIu simP extIs hgen H hH sk pp hkeys m φ hφ issuer D
-    Piu Pis Pp h3.iu_sim h3.is_verify h3.is_ext h3.p_prove h3.p_sim h3.iu_is h3.iu_p
+theorem μCMZ_anonymity_of_regionsAt {HS : HashSpec} (Z : μCMZProofSystems HS G F)
+    {secParam n : ℕ} (I : μCMZInstance F gen n) (issuer : AnonIssuer HS (Z.credential gen))
+    (D : AnonDistinguisher HS (Z.credential gen) issuer.StA)
+    {Piu Pis Pp : Region HS} (h3 : μCMZRegionsAt Z n I.H Piu Pis Pp) :
+    Z.anonAdv I issuer D secParam ≤
+      riuZKAdv (anonIuRed HS gen Z.iu Z.is Z.p I.H I.sk I.pp I.m I.φ issuer D)
+          (Z.simIu n) secParam
+      + rpZKAdv ((anonPRedSim HS gen Z.iu Z.is Z.p Z.simIu I.H I.sk I.pp I.m I.φ
+          issuer D).toZKIn Piu) (Z.simP n) secParam
+      + (risKSNDAdv ((anonIsRedSim HS gen Z.iu Z.is Z.p Z.simIu I.H I.sk I.pp I.m I.φ
+          issuer).toKSNDIn Piu) Z.extIs secParam).toReal :=
+  μCMZ_anonymity hgen Z I issuer D h3.toSeparatedAt
 
 end KVAC.Schemes.MicroCMZ

@@ -92,10 +92,11 @@ theorem anonInstance_cache_eq_empty {secParam : ℕ}
     ((mem_support_runRO_liftM_iff HS ∅ _ _ _).1 I.crs_mem).2
 
 /-- The adversary family that plays `(issuer, D)` at every security parameter, for the
-constant families. -/
-def diagAdv (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
-    (D : AnonDistinguisher HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer.StA) :
-    ∀ lam, AdvAt (fun _ => HS) (fun _ => gen) (fun _ => πiu) (fun _ => πis) (fun _ => πp) lam :=
+constant families of the proof systems `Z`. -/
+def diagAdv {HS : HashSpec} (Z : μCMZProofSystems HS G F) (gen : G)
+    (issuer : AnonIssuer HS (Z.credential gen))
+    (D : AnonDistinguisher HS (Z.credential gen) issuer.StA) :
+    ∀ lam, AdvAt (F := fun _ => F) (fun _ => Z) (fun _ => gen) lam :=
   fun _ => ⟨issuer, D⟩
 
 /-- **The advantage at a framework instance.** At every security parameter, the framework
@@ -111,10 +112,10 @@ theorem anonInstance_adv_eq_anonGame
       AnonInstance HS (μCMZCredentialSyntax F HS gen πiu πis πp) secParam (n secParam))
     (secParam : ℕ) :
     (inst secParam).adv issuer D (μCMZAnonSimulator HS gen πiu πis πp simIu simP extIs) =
-      (anonGame (fun _ => HS) (fun _ => gen) n (fun _ => πiu) (fun _ => πis) (fun _ => πp)
-        (fun _ => simIu) (fun _ => simP) (fun _ => extIs)).advantage
+      (anonGame (F := fun _ => F) (fun _ => ⟨πiu, πis, πp, simIu, simP, extIs⟩)
+        (fun _ => gen) n).advantage
         (fun lam => ⟨instAtOfAnon HS gen πiu πis πp n (inst lam),
-          diagAdv HS gen πiu πis πp issuer D lam⟩) secParam := by
+          diagAdv ⟨πiu, πis, πp, simIu, simP, extIs⟩ gen issuer D lam⟩) secParam := by
   change ENNReal.ofReal (AnonAdv HS _ issuer D _ (inst secParam).crs (inst secParam).sk
       (inst secParam).pp (inst secParam).m (inst secParam).φ (inst secParam).cache) =
     ENNReal.ofReal (AnonAdv HS _ issuer D _ (inst secParam).crs (inst secParam).sk
@@ -137,15 +138,16 @@ Then for every pair that `isPPT` admits and every family of framework instances 
 theorem μCMZ_anonymous_slice
     (simIu : ∀ k, RiuSimulator HS (πiu k)) (simP : ∀ k, RpSimulator HS (πp k))
     (extIs : RisExtractor HS πis)
-    (P : (∀ lam, AdvAt (fun _ => HS) (fun _ => gen) (fun _ => πiu) (fun _ => πis)
-      (fun _ => πp) lam) → Prop)
+    (P : (∀ lam, AdvAt (F := fun _ => F)
+      (fun _ => ⟨πiu, πis, πp, simIu, simP, extIs⟩) (fun _ => gen) lam) → Prop)
     (hfam : ∀ B, P B → ∀ inst : ∀ lam, InstAt (F := fun _ => F) (fun _ => gen) n lam,
-      negligible ((anonGame (fun _ => HS) (fun _ => gen) n (fun _ => πiu) (fun _ => πis)
-        (fun _ => πp) (fun _ => simIu) (fun _ => simP) (fun _ => extIs)).advantage
+      negligible ((anonGame (F := fun _ => F) (fun _ => ⟨πiu, πis, πp, simIu, simP, extIs⟩)
+        (fun _ => gen) n).advantage
           fun lam => ⟨inst lam, B lam⟩))
     (isPPT : (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp)) →
       AnonDistinguisher HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer.StA → Prop)
-    (hcov : ∀ issuer D, isPPT issuer D → P (diagAdv HS gen πiu πis πp issuer D)) :
+    (hcov : ∀ issuer D, isPPT issuer D →
+      P (diagAdv ⟨πiu, πis, πp, simIu, simP, extIs⟩ gen issuer D)) :
     ∀ (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
       (D : AnonDistinguisher HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer.StA),
       isPPT issuer D →
@@ -167,57 +169,28 @@ and that keeps the budgets of its cost at every instance) give the inner part of
 machine model relates `isPPT` to the supplied cost (`Cost.lean`). -/
 theorem μCMZ_anonymous_slice_of_negligible
     (simIu : ∀ k, RiuSimulator HS (πiu k)) (simP : ∀ k, RpSimulator HS (πp k))
-    (extIs : RisExtractor HS πis) (hgen : gen ≠ 0) (Piu Pis Pp : ℕ → Region HS)
-    (hiuSim : ∀ lam (H : G), H ≠ 0 → ∀ x : RiuStmt G F (n lam),
-      (Piu lam).Confined (simIu (n lam) H x))
-    (hisVerify : ∀ lam (H : G), H ≠ 0 → ∀ (x : RisStmt G) (π : πis.Proof),
-      (Pis lam).Confined (simulateQ (zkROImpl HS) (πis.verify H x π)))
-    (hext : ∀ lam (H : G), H ≠ 0 → ∀ (x : RisStmt G) (π : πis.Proof) (c : HS.Cache),
-      extIs H x π c = extIs H x π ((Pis lam).restrict c))
-    (hpProve : ∀ lam (H : G), H ≠ 0 → ∀ (x : RpStmt G F (n lam)) (w : RpWitness F (n lam)),
-      (Pp lam).Confined (simulateQ (zkROImpl HS) ((πp (n lam)).prove H x w)))
-    (hpSim : ∀ lam (H : G), H ≠ 0 → ∀ x : RpStmt G F (n lam),
-      (Pp lam).Confined (simP (n lam) H x))
-    (hiu_is : ∀ lam, (Piu lam).Disjoint (Pis lam)) (hiu_p : ∀ lam, (Piu lam).Disjoint (Pp lam))
-    (kp kv : ℕ → ℕ)
-    (hkp_prove : ∀ lam H x w, IsQueryBoundP ((πp (n lam)).prove H x w) isHash (kp lam))
-    (hkv_verify : ∀ lam H x π, IsQueryBoundP (πis.verify H x π) isHash (kv lam))
-    (tProveP tVerifyIs tSimIu tProveIs tPred tRegion : ℕ → ℕ)
-    (hn : PolyBounded n) (hkp : PolyBounded kp) (hkv : PolyBounded kv)
-    (hProveP : PolyBounded tProveP) (hVerifyIs : PolyBounded tVerifyIs)
-    (hSimIu : PolyBounded tSimIu) (hProveIs : PolyBounded tProveIs) (hPred : PolyBounded tPred)
-    (hRegion : PolyBounded tRegion)
-    (cost : (∀ lam, AdvAt (fun _ => HS) (fun _ => gen) (fun _ => πiu) (fun _ => πis)
-      (fun _ => πp) lam) → ℕ → AnonCost)
-    (timeIu : (∀ lam, IuAt (fun _ => HS) (fun _ => gen) n (fun _ => πiu) lam) → ℕ → ℕ)
-    (timeP : (∀ lam, PAt (fun _ => HS) (fun _ => gen) n (fun _ => πp) lam) → ℕ → ℕ)
-    (timeIs : (∀ lam, IsAt (fun _ => HS) (fun _ => gen) (fun _ => πis) lam) → ℕ → ℕ)
-    (htIu : ∀ A, EffAnon (fun _ => HS) (fun _ => gen) n (fun _ => πiu) (fun _ => πis)
-        (fun _ => πp) cost A → ∀ lam,
-      timeIu (anonIuRedFam A) lam ≤
-        anonIuRedTime n tVerifyIs tProveP tPred lam (cost (fun l => (A l).adv) lam))
-    (htP : ∀ A, EffAnon (fun _ => HS) (fun _ => gen) n (fun _ => πiu) (fun _ => πis)
-        (fun _ => πp) cost A → ∀ lam,
-      timeP (anonPRedFam (fun _ => simIu) Piu A) lam ≤
-        anonPRedTime n kv tVerifyIs tSimIu tPred tRegion lam (cost (fun l => (A l).adv) lam))
-    (htIs : ∀ A, EffAnon (fun _ => HS) (fun _ => gen) n (fun _ => πiu) (fun _ => πis)
-        (fun _ => πp) cost A → ∀ lam,
-      timeIs (anonIsRedFam (fun _ => simIu) Piu A) lam ≤
-        anonIsRedTime n tSimIu tProveIs tRegion lam (cost (fun l => (A l).adv) lam))
-    (hzkIu : (zkIuGame (fun _ => HS) (fun _ => gen) n (fun _ => πiu) (fun _ => simIu)).secureAgainst
-      (EffIu (fun _ => HS) (fun _ => gen) n (fun _ => πiu) timeIu))
-    (hzkP : (zkPGame (fun _ => HS) (fun _ => gen) n (fun _ => πp) (fun _ => simP)).secureAgainst
-      (EffP (fun _ => HS) (fun _ => gen) n (fun _ => πp) timeP))
-    (hksndIs : (ksndIsGame (fun _ => HS) (fun _ => gen) (fun _ => πis)
-      (fun _ => extIs)).secureAgainst
-      (EffIs (fun _ => HS) (fun _ => gen) (fun _ => πis) timeIs))
+    (extIs : RisExtractor HS πis) (hgen : gen ≠ 0) (hn : PolyBounded n)
+    {Piu Pis Pp : ℕ → Region HS}
+    (hsep : ∀ lam (H : G), H ≠ 0 → μCMZProofSystems.SeparatedAt
+      ⟨πiu, πis, πp, simIu, simP, extIs⟩ (n lam) H (Piu lam) (Pis lam) (Pp lam))
+    {c : μCMZPrimitiveCosts} (hc : c.PolyBounded)
+    (hhash : c.BoundsHashQueries (F := fun _ => F)
+      (fun _ => ⟨πiu, πis, πp, simIu, simP, extIs⟩) n)
+    (T : μCMZSuppliedTimes (F := fun _ => F)
+      (fun _ => ⟨πiu, πis, πp, simIu, simP, extIs⟩) (fun _ => gen) n)
+    (hT : T.ReductionsBounded c Piu fun _ => True)
+    (hzkIu : (zkIuGame _ _ n).secureAgainst (EffIu T.timeIu))
+    (hzkP : (zkPGame _ _ n).secureAgainst (EffP T.timeP))
+    (hksndIs : (ksndIsGame _ _).secureAgainst (EffIs T.timeIs))
     (isPPT : (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp)) →
       AnonDistinguisher HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer.StA → Prop)
     (hcov : ∀ issuer D, isPPT issuer D →
-      SecurityGame.EfficientFor cost PolyBoundedCost (diagAdv HS gen πiu πis πp issuer D) ∧
+      SecurityGame.EfficientFor T.cost PolyBoundedCost
+          (diagAdv ⟨πiu, πis, πp, simIu, simP, extIs⟩ gen issuer D) ∧
         ∀ (inst : ∀ lam, InstAt (F := fun _ => F) (fun _ => gen) n lam) lam,
-          (AnonAt.mk (inst lam) (diagAdv HS gen πiu πis πp issuer D lam)).ReachBudgeted
-            (cost (diagAdv HS gen πiu πis πp issuer D) lam)) :
+          (AnonAt.mk (inst lam)
+            (diagAdv ⟨πiu, πis, πp, simIu, simP, extIs⟩ gen issuer D lam)).ReachBudgeted
+            (T.cost (diagAdv ⟨πiu, πis, πp, simIu, simP, extIs⟩ gen issuer D) lam)) :
     ∀ (issuer : AnonIssuer HS (μCMZCredentialSyntax F HS gen πiu πis πp))
       (D : AnonDistinguisher HS (μCMZCredentialSyntax F HS gen πiu πis πp) issuer.StA),
       isPPT issuer D →
@@ -226,16 +199,13 @@ theorem μCMZ_anonymous_slice_of_negligible
         negligible fun secParam =>
           (inst secParam).adv issuer D (μCMZAnonSimulator HS gen πiu πis πp simIu simP extIs) :=
   μCMZ_anonymous_slice HS gen πiu πis πp n simIu simP extIs
-    (fun B => SecurityGame.EfficientFor cost PolyBoundedCost B ∧
+    (fun B => SecurityGame.EfficientFor T.cost PolyBoundedCost B ∧
       ∀ (inst : ∀ lam, InstAt (F := fun _ => F) (fun _ => gen) n lam) lam,
-        (AnonAt.mk (inst lam) (B lam)).ReachBudgeted (cost B lam))
-    (fun B hB inst => μCMZ_anonymity_negligible (fun _ => HS) (fun _ => gen) n (fun _ => πiu)
-      (fun _ => πis) (fun _ => πp) (fun _ => simIu) (fun _ => simP) (fun _ => extIs)
-      (fun _ => hgen) Piu Pis Pp hiuSim hisVerify hext hpProve hpSim hiu_is hiu_p kp kv hkp_prove
-      hkv_verify tProveP tVerifyIs tSimIu tProveIs tPred tRegion hn hkp hkv hProveP hVerifyIs
-      hSimIu hProveIs hPred hRegion cost timeIu timeP timeIs (fun _ => True)
-      (fun A hA _ => htIu A hA) (fun A hA _ => htP A hA) (fun A hA _ => htIs A hA) hzkIu hzkP
-      hksndIs B hB.1 (fun inst _ => hB.2 inst) inst trivial)
+        (AnonAt.mk (inst lam) (B lam)).ReachBudgeted (T.cost B lam))
+    (fun B hB inst => μCMZ_anonymity_negligible (F := fun _ => F)
+      (gen := fun _ => gen) (fun _ => hgen) (fun _ => ⟨πiu, πis, πp, simIu, simP, extIs⟩)
+      hn hsep hc hhash T (fun _ => True) hT hzkIu hzkP hksndIs B hB.1 (fun inst _ => hB.2 inst)
+      inst trivial)
     isPPT hcov
 
 /-- **`AnonymousPoly` for μCMZ from its slices.** Suppose that for every polynomially bounded
