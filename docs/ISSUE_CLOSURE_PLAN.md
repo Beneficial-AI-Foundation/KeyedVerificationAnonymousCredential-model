@@ -2,7 +2,7 @@
 
 On 22 December 2026, Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model had 39 open issues with `origin/main` at `d22e664`. Each closure carries a comment that cites the Lean declaration, the merged PR or the findings row that delivers it.
 
-Since the original inventory at `83f3a00`, #108, #109, #217, #272 and #282 have closed and #293 has opened. PRs #285, #286, #288, #289 and #291 merged on 21 December. PRs #273, #275 and #276 closed unmerged on 22 December. Part A of `docs/findings/FINDINGS_AND_LESSONS.md` already records candidate 18 of #217 in A5.2. The two outstanding report entries for closed issues are listed after Phase 6.
+Since the original inventory at `83f3a00`, #108, #109, #217, #272 and #282 have closed and #293 has opened. PRs #285, #286, #288, #289 and #291 merged on 21 December. PRs #242, #273, #275 and #276 closed unmerged on 22 December. Part A of `docs/findings/FINDINGS_AND_LESSONS.md` already records candidate 18 of #217 in A5.2. The two outstanding report entries for closed issues are listed after Phase 6.
 
 ## Phase 1. Require an issue link on every PR
 
@@ -33,7 +33,6 @@ The paper's Lemma 5.4 statement stays as it is. Only the tracking changes.
 | --- | --- |
 | #235 | #278 already carries `Closes`. |
 | #269 | #281 already carries `Closes`. |
-| #179 | #242 references it without `Closes`. Add the keyword. |
 | #293 | #291, merged, states the region hypotheses of Theorem 5.8 per algorithm at the fixed credential crs `H`. Semar Augusto owns the remaining work on the three general predicates, `DomainSeparated.sim_confined`, `dsP` and `dsIs`. Keep #293 open until these use the single-crs formulation. |
 
 ## Phase 5. Decisions for the maintainer
@@ -55,7 +54,7 @@ The umbrella issues #5, #8 and #11 stay open. Issue #8 closes when its sub‑iss
 
 Issue #11 has no GitHub sub‑issues, so link #179 and #180 to it. Both ask for statements only. Open one issue for the proof of Theorem 5.2 under #11, to start after #179 and #180 close. Issue #11 closes when that proof has no `sorry`. No declaration on main states Theorem 5.2.
 
-Issues #60, #80, #101, #104, #180, #184, #205, #223, #224, #253 to #255 and #280 stay open. Each closes when the task its body describes is done. Issue #80 closes with its two sub‑issues of Phase 3. Assign owners to #101, #223, #224 and #280, which have none.
+Issues #60, #80, #101, #104, #179, #180, #184, #205, #223, #224, #253 to #255 and #280 stay open. Each closes when the task its body describes is done. Issue #80 closes with its two sub‑issues of Phase 3. Issue #179 waits on #293. Its next PR states Theorem 5.10 with explicit reductions and carries `Closes #179`. Assign owners to #101, #223, #224 and #280, which have none.
 
 ## Part A entries outstanding after closure
 
