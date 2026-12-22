@@ -68,7 +68,7 @@ Christiano Braga owns the PR. Oana gave points 1 to 12 in the issue of 14 Novemb
 | --- | --- |
 | 1 | Move A3.4 and A3.5 from Christiano's list to the sentence on Oana's report in the Sources paragraph. Set their Origin cells to "#149, analysis of 22 September and actions of 24 September, PR 216". |
 | 2 | Add A3.3 to the sentence on Oana's report. |
-| 3 | In `docs/findings/kvac-findings-lessons-christiano.md`, table A3, rows 14 and 15, set Origin to "#149, Oana's analysis of 22 September. The actions comment of 24 September restates it." Mark both rows *shared*. |
+| 3 | Void. The repository no longer holds `kvac-findings-lessons-christiano.md`. The Origin cells of A3.4 and A3.5 read "#149, Oana's analysis of 22 September and the actions comment of 24 September, which restates it, PR 216". |
 | 4 | Credit Part B lesson 6 to lesson 2 of Oana's report. The sampling-domain sentence stays credited to lesson 9 of Jin's report. |
 | 5 | Credit Part B lesson 12 to lesson 3 of Oana's report. The last sentence stays credited to lesson 4 of Jin's report. |
 | 6 | Credit Part B lesson 9 to Semar's report. |
