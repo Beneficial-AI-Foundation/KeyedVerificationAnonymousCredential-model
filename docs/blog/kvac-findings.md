@@ -6,7 +6,7 @@
 
 Cryptography papers back their claims with security proofs, and people check those proofs manually. Even a careful reader can miss a mistake. So what turns up when a machine does the checking?
 
-The KVAC project gives one answer. Our team has formalized in Lean 4 most (about 85%) of the keyed-verification anonymous credentials from Michele Orrù's paper, *Revisiting Keyed-Verification Anonymous Credentials* ([IACR ePrint 2024/1552](https://eprint.iacr.org/2024/1552)), together with their security proofs. An anonymous credential lets someone prove a statement about themselves without revealing who they are. Lean is a proof assistant: a program that accepts a proof only after checking every step.
+The KVAC project gives one answer. Our team has formalized in Lean 4 most of the keyed-verification anonymous credentials from Michele Orrù's paper, *Revisiting Keyed-Verification Anonymous Credentials* ([IACR ePrint 2024/1552](https://eprint.iacr.org/2024/1552)), together with their security proofs. An anonymous credential lets someone prove a statement about themselves without revealing who they are. Lean is a proof assistant: a program that accepts a proof only after checking every step.
 
 Along the way, we recorded every place where the formalization departs from the paper. A single report, [Findings and lessons](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/blob/main/docs/findings/FINDINGS_AND_LESSONS.md), now holds that record. Here is the short version.
 
@@ -16,7 +16,7 @@ The report lists 31 findings about the paper. They include security bounds that 
 
 Only three findings change an algorithm of the scheme, so an implementation has to follow them. The rest affect only the security proofs.
 
-The finding with the largest consequence is one of those three. The paper's text describes a certain random value as a generator, which is never zero, but the figure draws it from the whole group, zero included. Drawing zero is rare (probability 1/*p*), yet it makes the paper's anonymity theorem false as stated. The formalization draws the value from the nonzero elements instead.
+The finding with the largest consequence is one of those three. The paper's text describes a certain random value as a generator, which is never zero, but the figure draws it from the whole group, zero included. Drawing zero is rare (probability 1/*p*), yet it makes the paper's anonymity theorem false as stated. The formalization draws the value from the nonzero elements instead. A corrected statement of the theorem, with a complete written proof, now exists, and Lean proves the corrected theorem.
 
 The typos are the paper's own, and they illustrate what a formalization catches. A reader who knows what an equation is supposed to say tends to read it that way, so a misprint slips past. Lean takes the equation literally. Most of the typos do not change any theorem statement, yet they blocked our proofs until someone spotted them—and the rest were caught during review or while writing the proofs out in full before Lean reached them.
 
@@ -32,9 +32,9 @@ Some security results are now proved in Lean, with hypotheses or extra terms tha
 
 The report also distills several lessons. Here are three.
 
-**Ask "what if it is zero?"** That single question turned up three findings across the scheme and its simulator, including the one that breaks the anonymity theorem as stated. When a colleague asked the same question of the implementations, it turned up three bugs in the code.
+**Ask "what if it is zero?"** That single question turned up three findings across the scheme and its simulator, including the one that breaks the anonymity theorem as stated. When a colleague, prompted by that finding, asked the same question of the implementations, it turned up three findings in the code.
 
-**Write the proof out in full first.** Writing out the proofs of one lemma and its two claims uncovered seven findings before formalization even finished.
+**Write the proof out in full first.** Writing out the proofs of one lemma and its two claims uncovered seven findings before formalization finished. The same method carried the anonymity theorem: a corrected statement with a complete written proof came first ([docs/theorem58](https://github.com/Beneficial-AI-Foundation/KeyedVerificationAnonymousCredential-model/tree/main/docs/theorem58)), and the Lean proof follows it.
 
 **Derive summaries from the proved theorems.** A summary theorem should be derived directly from the theorems the paper proves, with the paper's version history in hand.
 
